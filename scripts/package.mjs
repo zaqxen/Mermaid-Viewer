@@ -6,7 +6,7 @@ const { createVSIX } = createRequire(import.meta.url)('@vscode/vsce');
 const root = process.cwd();
 // VS Code's extension Details renderer needs HTTPS media URLs. Pin these to
 // the public commit whose demo assets were verified, rather than local VSIX paths.
-const detailsRevision = 'f3e0d249e6117c91d25b8f52d53ae68d314bd904';
+const detailsRevision = 'dc48f042c4fbe878f3332cfa22c22e39d4e1b648';
 const baseImagesUrl = `https://raw.githubusercontent.com/zaqxen/Mermaid-Viewer/${detailsRevision}/`;
 const baseContentUrl = `https://github.com/zaqxen/Mermaid-Viewer/blob/${detailsRevision}/`;
 const tempRoot = await realpath(tmpdir());
