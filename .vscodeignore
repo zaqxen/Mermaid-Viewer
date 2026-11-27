@@ -1,0 +1,17 @@
+node_modules/**
+.npm-cache/**
+.browsers/**
+.host-data/**
+.host-extensions/**
+dist/document.cjs
+src/**
+tests/**
+scripts/**
+.vscode/**
+test-results/**
+playwright-report/**
+tsconfig.json
+playwright.config.*
+package-lock.json
+*.vsix
+.gitignore

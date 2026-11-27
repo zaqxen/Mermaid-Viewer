@@ -1,0 +1,363 @@
+const { test, expect } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { parseDocument } = require('../../dist/document.cjs');
+const samplePath = path.resolve('samples/diagrams.md');
+const sample = fs.readFileSync(samplePath, 'utf8');
+const blocks = parseDocument(sample);
+const hash = () => createHash('sha256').update(fs.readFileSync(samplePath)).digest('hex');
+async function setup(page, fontSize = 14) {
+  await page.route('https://preview.test/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/webview.js') return route.fulfill({ path: path.resolve('dist/webview.js'), contentType: 'application/javascript' });
+    if (url.pathname === '/webview.css') return route.fulfill({ path: path.resolve('dist/webview.css'), contentType: 'text/css' });
+    return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-test'; style-src https://preview.test 'unsafe-inline'; connect-src 'none'; img-src blob:; font-src 'none';"><link rel="stylesheet" href="/webview.css"></head><body class="vscode-dark" style="--vscode-font-size:${fontSize}px"><main id="document"></main><script nonce="test" src="/webview.js"></script></body></html>` });
+  });
+  await page.addInitScript(() => { window.messages = []; window.acquireVsCodeApi = () => ({ postMessage: message => window.messages.push(message), getState: () => window.previewState ?? window.initialThemeState, setState: state => { window.previewState = state; } }); });
+  await page.goto('https://preview.test/');
+  await page.waitForFunction(() => window.messages.some(m => m.type === 'ready'));
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), blocks);
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(2);
+  await expect(page.locator('[data-rendered="error"]')).toHaveCount(1);
+  await expect(page.locator('.diagram-card').first().locator('.drawing svg')).toContainText('Open Markdown');
+}
+async function menu(card) {
+  await card.hover();
+  await card.getByRole('button', { name: 'More diagram actions' }).click();
+}
+
+for (const markdownSize of [13, 14, 24]) {
+  test(`diagram text follows ${markdownSize}px Markdown with a 16px ceiling and no small-chart enlargement`, async ({ page }) => {
+    await setup(page, markdownSize);
+    const text = 'Normal Markdown paragraph.\n\n```mermaid\nflowchart TD\nA[Start] --> B[Done]\n```\n\n' + fs.readFileSync('samples/renewal.md', 'utf8');
+    await page.setViewportSize({ width: 1800, height: 1000 });
+    await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(text));
+    await expect(page.locator('[data-rendered="true"]')).toHaveCount(2);
+    const first = page.locator('.diagram-card').first();
+    const metrics = () => page.locator('.diagram-card .drawing svg').evaluateAll(svgs => svgs.map(svg => {
+      const text = svg.querySelector('text');
+      const transform = text.getScreenCTM();
+      return { size: Number.parseFloat(getComputedStyle(text).fontSize), scale: Math.hypot(transform.a, transform.b), width: svg.getBoundingClientRect().width, natural: svg.viewBox.baseVal.width };
+    }));
+    for (const metric of await metrics()) {
+      expect(metric.size).toBe(Math.min(16, markdownSize));
+      expect(metric.scale).toBeLessThanOrEqual(1.001);
+      expect(metric.width).toBeLessThanOrEqual(metric.natural + 0.1);
+    }
+    const shape = await first.locator('.node > rect').first().evaluate(el => ({ width: Number(el.getAttribute('width')), height: Number(el.getAttribute('height')) }));
+    const size = Math.min(16, markdownSize);
+    expect(shape.width / size).toBeGreaterThan(15);
+    expect(shape.width / size).toBeLessThan(15.3);
+    expect(shape.height / size).toBeGreaterThan(4);
+    expect(shape.height / size).toBeLessThan(4.5);
+    expect(await first.locator('.card-body').evaluate(el => el.clientHeight)).toBeLessThan(300);
+    for (const edge of ['L_Notify_Email_0', 'L_Email_Done_0']) {
+      const points = await page.locator(`.flowchart-link[id$="${edge}"]`).evaluate(el => JSON.parse(atob(el.getAttribute('data-points'))));
+      expect(Math.max(...points.map(p => p.x)) - Math.min(...points.map(p => p.x))).toBeLessThan(0.1);
+    }
+    await first.hover(); await first.getByRole('button', { name: 'Show chart in full screen' }).click();
+    expect((await metrics())[0].size).toBe(Math.min(16, markdownSize));
+    expect((await metrics())[0].scale).toBeLessThanOrEqual(1.001);
+    await page.keyboard.press('Escape');
+    if (markdownSize === 14) await first.screenshot({ path: 'test-results/standard-diagram-font.png' });
+  });
+}
+
+test('hover-only controls, independent menus, copy identity, focus, scroll and source bytes', async ({ page }) => {
+  const before = hash(); await setup(page);
+  const cards = page.locator('.diagram-card'), first = cards.first();
+  await page.mouse.move(0, 0);
+  await expect(first.locator('.chart-actions')).toHaveCSS('opacity', '0');
+  await expect(page.getByRole('button', { name: /^(Code|Preview|Zoom in|Zoom out|Reset)$/ })).toHaveCount(0);
+  await expect(cards.nth(2).locator('.error')).toContainText('Unable to render');
+  await expect(page.locator('.prose').last()).toContainText('final paragraph');
+  await cards.nth(1).locator('.viewport').focus(); await page.evaluate(() => { window.scrollTo(0, 150); window.originalFocus = document.activeElement; });
+  const y = await page.evaluate(() => scrollY);
+  await menu(first);
+  await expect(first.getByRole('menuitem', { name: 'Download as image' })).toBeVisible();
+  await expect(first.getByRole('menuitem', { name: 'Copy as Code' })).toBeVisible();
+  await expect(cards.nth(1).getByRole('menu')).toBeHidden();
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+  expect(await page.evaluate(() => document.activeElement === window.originalFocus)).toBe(true);
+  await first.getByRole('menuitem', { name: 'Copy as Code' }).click();
+  expect(await page.evaluate(() => window.messages.find(m => m.type === 'copy').id)).toBe(blocks.find(b => b.kind === 'diagram').id);
+  await expect(first.getByRole('menu')).toBeHidden();
+  await menu(first); await page.screenshot({ path: 'test-results/chart-menu.png', fullPage: true });
+  await menu(cards.nth(1)); await expect(first.getByRole('menu')).toBeHidden();
+  expect(hash()).toBe(before);
+});
+
+test('keyboard menu, pan, zoom and reset; Edit Markdown stays optional', async ({ page }) => {
+  await setup(page); const first = page.locator('.diagram-card').first();
+  const more = first.getByRole('button', { name: 'More diagram actions' });
+  await more.focus(); await page.keyboard.press('ArrowDown');
+  await expect(first.getByRole('menuitem', { name: 'Download as image' })).toBeFocused();
+  await page.keyboard.press('ArrowDown'); await expect(first.getByRole('menuitem', { name: 'Copy as Code' })).toBeFocused();
+  await page.keyboard.press('Escape'); await expect(more).toBeFocused();
+  const viewport = first.locator('.viewport'); await viewport.focus(); await page.keyboard.press('+');
+  await expect(first.locator('.drawing')).toHaveAttribute('style', /scale\(1.2\)/);
+  await viewport.hover(); await page.mouse.down(); await page.mouse.move(650, 350); await page.mouse.up();
+  expect(await first.locator('.drawing').getAttribute('style')).not.toMatch(/translate\(0px, 0px\)/);
+  await page.keyboard.press('0'); await expect(first.locator('.drawing')).toHaveAttribute('style', /translate\(0px, 0px\) scale\(1\)/);
+  await page.getByRole('button', { name: 'Edit Markdown' }).click();
+  expect(await page.evaluate(() => window.messages.filter(m => m.type === 'edit'))).toEqual([{ type: 'edit' }]);
+  await page.getByRole('button', { name: 'Set as Default Markdown Viewer' }).click();
+  expect(await page.evaluate(() => window.messages.filter(m => m.type === 'setDefault'))).toEqual([{ type: 'setDefault' }]);
+});
+
+test('fullscreen fills the webview, traps focus and restores scroll, height and transform', async ({ page }) => {
+  await setup(page); const first = page.locator('.diagram-card').first();
+  await first.locator('.viewport').focus(); await page.keyboard.press('+');
+  const transform = await first.locator('.drawing').getAttribute('style');
+  await page.evaluate(() => window.scrollTo(0, 150));
+  const y = await page.evaluate(() => scrollY), height = await first.evaluate(el => el.offsetHeight);
+  await first.hover(); await first.getByRole('button', { name: 'Show chart in full screen' }).click();
+  await expect(first).toHaveClass(/is-fullscreen/); await expect(first).toHaveAttribute('aria-modal', 'true');
+  expect(await first.evaluate(el => ({ x: el.getBoundingClientRect().x, y: el.getBoundingClientRect().y, width: el.clientWidth, height: el.clientHeight }))).toEqual({ x: 0, y: 0, width: 1000, height: 700 });
+  await expect(first.locator('.viewport')).toBeFocused(); await page.keyboard.press('Tab');
+  await expect(first.getByRole('button', { name: 'More diagram actions' })).toBeFocused();
+  await page.keyboard.press('Escape'); await expect(first).not.toHaveClass(/is-fullscreen/);
+  expect(await page.evaluate(() => scrollY)).toBe(y); expect(await first.evaluate(el => el.offsetHeight)).toBe(height);
+  expect(await first.locator('.drawing').getAttribute('style')).toBe(transform);
+  await first.hover(); await first.getByRole('button', { name: 'Show chart in full screen' }).click();
+  await first.getByRole('button', { name: 'Exit full screen' }).click();
+  await expect(page.locator('.diagram-placeholder')).toHaveCount(0);
+});
+
+test('download produces a valid full-diagram PNG; broken diagram can still copy code', async ({ page }) => {
+  await setup(page); const cards = page.locator('.diagram-card');
+  await menu(cards.first()); await cards.first().getByRole('menuitem', { name: 'Download as image' }).click();
+  await page.waitForFunction(() => window.messages.some(m => m.type === 'download'));
+  const message = await page.evaluate(() => window.messages.find(m => m.type === 'download'));
+  expect(message.id).toBe(blocks.find(b => b.kind === 'diagram').id);
+  const png = Buffer.from(message.data, 'base64');
+  expect(png.subarray(0, 8)).toEqual(Buffer.from([137,80,78,71,13,10,26,10]));
+  expect(png.readUInt32BE(16)).toBeGreaterThan(100); expect(png.readUInt32BE(20)).toBeGreaterThan(100);
+  const alpha = await page.evaluate(async data => {
+    const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = document.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height;
+    const context = canvas.getContext('2d'); context.drawImage(bitmap, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let transparent = 0, opaque = 0;
+    for (let i = 3; i < pixels.length; i += 4) { if (pixels[i] === 0) transparent++; if (pixels[i] === 255) opaque++; }
+    return { corner: pixels[3], transparent, opaque };
+  }, message.data);
+  expect(alpha.corner).toBe(0);
+  expect(alpha.transparent).toBeGreaterThan(100);
+  expect(alpha.opaque).toBeGreaterThan(100);
+  fs.writeFileSync('test-results/exported-diagram.png', png);
+  await menu(cards.nth(2)); await expect(cards.nth(2).getByRole('menuitem', { name: 'Download as image' })).toBeDisabled();
+  await cards.nth(2).getByRole('menuitem', { name: 'Copy as Code' }).click();
+  expect(await page.evaluate(() => window.messages.filter(m => m.type === 'copy').at(-1).id)).toBe(blocks.filter(b => b.kind === 'diagram')[2].id);
+});
+
+test('expanded chart remains usable when embedded native fullscreen is denied', async ({ page }) => {
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('Denied by embedder')); });
+  await setup(page); const first = page.locator('.diagram-card').first();
+  await first.hover(); await first.getByRole('button', { name: 'Show chart in full screen' }).click();
+  await expect(first).toHaveClass(/is-fullscreen/);
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+  await page.keyboard.press('Escape'); await expect(first).not.toHaveClass(/is-fullscreen/);
+  await expect(page.locator('.diagram-placeholder')).toHaveCount(0);
+});
+
+test('live edits preserve unchanged DOM, zoom, open menu, focus and reading anchor', async ({ page }) => {
+  await setup(page); const first = page.locator('.diagram-card').first();
+  await first.locator('.viewport').focus(); await page.keyboard.press('+');
+  const transform = await first.locator('.drawing').getAttribute('style');
+  await first.getByRole('button', { name: 'More diagram actions' }).focus(); await page.keyboard.press('Enter');
+  await page.evaluate(() => { window.originalCard = document.querySelector('.diagram-card'); window.scrollTo(0, 300); });
+  const top = await first.evaluate(el => el.getBoundingClientRect().top);
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(sample.replace('Each diagram has', 'Extra paragraph.\n\nEach diagram has')));
+  await expect(page.locator('.prose').first()).toContainText('Extra paragraph');
+  expect(await page.evaluate(() => document.querySelector('.diagram-card') === window.originalCard)).toBe(true);
+  expect(await first.locator('.drawing').getAttribute('style')).toBe(transform);
+  await expect(first.getByRole('menuitem', { name: 'Download as image' })).toBeFocused();
+  expect(Math.abs((await first.evaluate(el => el.getBoundingClientRect().top)) - top)).toBeLessThanOrEqual(1);
+});
+
+test('Markdown stays inert and removing a fullscreen card clears the overlay', async ({ page }) => {
+  const remote = []; page.on('request', r => { if (!r.url().startsWith('https://preview.test/')) remote.push(r.url()); });
+  await setup(page); const first = page.locator('.diagram-card').first();
+  await first.hover(); await first.getByRole('button', { name: 'Show chart in full screen' }).click();
+  const malicious = parseDocument('<script>window.pwned=1</script>\n\n![remote](https://evil.invalid/x)\n\n```mermaid\nflowchart LR\n A-->B\n click A "https://evil.invalid"\n```');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), malicious);
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  await expect(page.locator('.is-fullscreen, .diagram-placeholder')).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
+  expect(await page.evaluate(() => window.pwned)).toBeUndefined(); expect(remote).toEqual([]);
+  await expect(page.locator('a, img, iframe')).toHaveCount(0);
+});
+
+test('renewal reference retains styling and fits a tall graph in fullscreen', async ({ page }) => {
+  await setup(page); await page.setViewportSize({ width: 1300, height: 1000 });
+  const source = fs.readFileSync('samples/renewal.md', 'utf8');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  const card = page.locator('.diagram-card'); await expect(card.locator('.node')).toHaveCount(16); await expect(card.locator('.mbpDecision')).toHaveCount(3);
+  expect(await card.locator('.mbpDecision > rect').first().evaluate(el => getComputedStyle(el).strokeDasharray)).toBe('2px, 3px');
+  await expect(card.locator('.edgeLabel rect.background')).toHaveCount(7);
+  for (const edge of ['L_Notify_Email_0', 'L_Email_Done_0']) {
+    const points = await card.locator(`.flowchart-link[id$="${edge}"]`).evaluate(el => JSON.parse(atob(el.getAttribute('data-points'))));
+    expect(Math.max(...points.map(p => p.x)) - Math.min(...points.map(p => p.x))).toBeLessThan(0.1);
+    expect(points.at(-1).y).toBeGreaterThan(points[0].y);
+  }
+  const bends = await card.locator('.flowchart-link').evaluateAll(edges => edges.reduce((total, el) => {
+    const points = JSON.parse(atob(el.getAttribute('data-points')));
+    for (let i = 1; i < points.length - 1; i++) {
+      const a = points[i - 1], b = points[i], c = points[i + 1];
+      if (Math.abs((b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x)) > 0.1) total++;
+    }
+    return total;
+  }, 0));
+  expect(bends).toBeLessThanOrEqual(12);
+  await page.mouse.move(0,0); await card.screenshot({ path: 'test-results/renewal-reference.png' });
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await card.getByRole('button', { name: 'Show chart in full screen' }).focus(); await page.keyboard.press('Enter');
+  const screenBounds = await card.locator('.drawing svg').evaluate(el => ({ top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom }));
+  expect(screenBounds.top).toBeGreaterThanOrEqual(0);
+  expect(screenBounds.bottom).toBeLessThanOrEqual(1000);
+  await page.keyboard.press('Escape');
+  expect(fs.readFileSync('samples/renewal.md', 'utf8')).toBe(source);
+});
+
+test('nested graphs and explicit shapes still render', async ({ page }) => {
+  await setup(page);
+  const source = '> Before\n>\n> ```mermaid\n> flowchart LR\n> subgraph G["Group"]\n> A["Literal {braces} and [brackets]"] --> B{Ready?}:::existing\n> B --> C[(Database)]\n> end\n> classDef existing fill:#123\n> ```\n> After';
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  await expect(page.locator('blockquote .diagram-card')).toHaveCount(1); await expect(page.locator('.mbpDecision.existing')).toHaveCount(1);
+  await expect(page.locator('.drawing svg')).toContainText('Literal {braces} and [brackets]');
+});
+
+test('icon controls switch the whole preview and striped tables without rerendering diagrams', async ({ page }) => {
+  await setup(page);
+  const table = '# Theme and table sample\n\n| Name | Status |\n| --- | --- |\n| Alpha | Ready |\n| Beta | Pending |\n| Gamma | Complete |\n\n';
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(table + sample));
+  const first = page.locator('.diagram-card').first();
+  await first.locator('.viewport').focus(); await page.keyboard.press('+');
+  const transform = await first.locator('.drawing').getAttribute('style');
+  await page.evaluate(() => { window.originalSvg = document.querySelector('.drawing').shadowRoot.querySelector('svg'); window.scrollTo(0,0); });
+  const edit = page.getByRole('button', { name: 'Edit Markdown', exact: true });
+  await expect(edit.locator('svg')).toHaveCount(1); expect(await edit.textContent()).toBe('');
+  await expect(page.getByRole('button', { name: 'Auto theme' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Light theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(first.locator('.viewport')).toHaveCSS('background-color', 'rgb(248, 250, 252)');
+  await expect(first.locator('.node > rect').first()).toHaveCSS('fill', 'rgb(229, 231, 235)');
+  await expect(page.locator('.diagram-card').nth(1).locator('rect.actor').first()).toHaveCSS('fill', 'rgb(229, 231, 235)');
+  await expect(page.locator('tbody tr')).toHaveCount(3);
+  await expect(page.locator('tbody tr').nth(1)).toHaveCSS('background-color', 'rgb(244, 246, 249)');
+  expect(await page.locator('tbody tr').first().evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgb(244, 246, 249)');
+  expect(await page.evaluate(() => window.originalSvg === document.querySelector('.drawing').shadowRoot.querySelector('svg'))).toBe(true);
+  expect(await first.locator('.drawing').getAttribute('style')).toBe(transform);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await page.evaluate(() => window.previewState.theme)).toBe('light');
+  await first.locator('.viewport').focus(); await page.keyboard.press('0'); await page.evaluate(() => window.scrollTo(0,0));
+  await page.screenshot({ path: 'test-results/light-theme-table.png', fullPage: true });
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(32, 33, 35)');
+  await expect(first.locator('.node > rect').first()).toHaveCSS('fill', 'rgb(69, 71, 75)');
+  await expect(page.locator('tbody tr').nth(1)).toHaveCSS('background-color', 'rgb(41, 43, 48)');
+  await page.screenshot({ path: 'test-results/dark-theme-table.png', fullPage: true });
+});
+
+test('Auto follows VS Code and OS theme changes; manual mode stays selected', async ({ page }) => {
+  await setup(page);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.evaluate(() => { document.body.className = 'vscode-light'; });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  await page.evaluate(() => { document.body.className = 'vscode-high-contrast-light'; });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Auto theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.evaluate(() => { document.body.className = ''; });
+  await page.emulateMedia({ colorScheme: 'dark' }); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' }); await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('saved theme restores and PNG export reflects the selected diagram colors', async ({ page }) => {
+  await page.addInitScript(() => { window.initialThemeState = { theme: 'light' }; });
+  await setup(page); await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.getByRole('button', { name: 'Light theme' })).toHaveAttribute('aria-pressed', 'true');
+  const card = page.locator('.diagram-card').first();
+  await menu(card); await card.getByRole('menuitem', { name: 'Download as image' }).click();
+  await page.waitForFunction(() => window.messages.filter(m => m.type === 'download').length === 1);
+  const lightData = await page.evaluate(() => window.messages.find(m => m.type === 'download').data);
+  fs.writeFileSync('test-results/light-diagram.png', Buffer.from(lightData, 'base64'));
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  await menu(card); await card.getByRole('menuitem', { name: 'Download as image' }).click();
+  await page.waitForFunction(() => window.messages.filter(m => m.type === 'download').length === 2);
+  const darkData = await page.evaluate(() => window.messages.filter(m => m.type === 'download').at(-1).data);
+  expect(darkData).not.toBe(lightData);
+  fs.writeFileSync('test-results/dark-diagram.png', Buffer.from(darkData, 'base64'));
+});
+
+test('non-flowchart diagram palettes also follow light and dark themes', async ({ page }) => {
+  await setup(page);
+  const source = '```mermaid\nerDiagram\n COMPANY ||--o{ USER : employs\n COMPANY {\n string name\n }\n USER {\n string name\n }\n```';
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  const fills = () => page.locator('.drawing svg rect').evaluateAll(rects => rects.map(rect => getComputedStyle(rect).fill));
+  expect(await fills()).toContain('rgb(69, 71, 75)');
+  await page.getByRole('button', { name: 'Light theme' }).click();
+  expect(await fills()).toContain('rgb(229, 231, 235)');
+  expect(await fills()).not.toContain('rgb(69, 71, 75)');
+});
+
+test('diagram colors default to gray, persist with theme, preserve geometry and export selected colors', async ({ page }) => {
+  await setup(page);
+  const picker = page.getByRole('combobox', { name: 'Diagram color' });
+  await expect(picker).toHaveValue('gray');
+  const card = page.locator('.diagram-card').first();
+  await card.locator('.viewport').focus(); await page.keyboard.press('+');
+  const transform = await card.locator('.drawing').getAttribute('style');
+  await page.evaluate(() => { window.originalSvg = document.querySelector('.drawing').shadowRoot.querySelector('svg'); });
+  const dark = ['rgb(69, 71, 75)', 'rgb(14, 40, 62)', 'rgb(16, 17, 19)', 'rgb(18, 59, 44)', 'rgb(73, 30, 37)', 'rgb(73, 44, 20)', 'rgb(255, 255, 255)'];
+  const light = ['rgb(229, 231, 235)', 'rgb(232, 242, 255)', 'rgb(21, 23, 26)', 'rgb(227, 245, 233)', 'rgb(255, 232, 235)', 'rgb(255, 240, 221)', 'rgb(255, 255, 255)'];
+  for (const [i, color] of ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white'].entries()) {
+    await page.getByRole('button', { name: 'Dark theme', exact: true }).click();
+    await picker.selectOption(color);
+    await expect(card.locator('.node > rect').first()).toHaveCSS('fill', dark[i]);
+    await expect(page.locator('.diagram-card').nth(1).locator('rect.actor').first()).toHaveCSS('fill', dark[i]);
+    await page.getByRole('button', { name: 'Light theme', exact: true }).click();
+    await expect(card.locator('.node > rect').first()).toHaveCSS('fill', light[i]);
+    expect(await page.evaluate(() => window.previewState.color)).toBe(color);
+    expect(await page.evaluate(() => window.previewState.theme)).toBe('light');
+  }
+  expect(await page.evaluate(() => window.originalSvg === document.querySelector('.drawing').shadowRoot.querySelector('svg'))).toBe(true);
+  expect(await card.locator('.drawing').getAttribute('style')).toBe(transform);
+  await picker.selectOption('green');
+  await menu(card); await card.getByRole('menuitem', { name: 'Download as image' }).click();
+  await page.waitForFunction(() => window.messages.some(m => m.type === 'download'));
+  const green = await page.evaluate(() => window.messages.find(m => m.type === 'download').data);
+  const hasGreen = await page.evaluate(async data => {
+    const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type: 'image/png' }));
+    const image = new Image(); image.src = url; await image.decode(); URL.revokeObjectURL(url);
+    const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
+    const ctx = canvas.getContext('2d'); ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i] === 227 && pixels[i+1] === 245 && pixels[i+2] === 233 && pixels[i+3] === 255) return true;
+    return false;
+  }, green);
+  expect(hasGreen).toBe(true);
+});
+
+test('saved color restores and default-viewer button reflects live status', async ({ page }) => {
+  await page.addInitScript(() => { window.initialThemeState = { theme: 'dark', color: 'orange' }; });
+  await setup(page);
+  await expect(page.getByRole('combobox', { name: 'Diagram color' })).toHaveValue('orange');
+  const inactive = page.getByRole('button', { name: 'Set as Default Markdown Viewer', exact: true });
+  await expect(inactive).toBeEnabled(); await inactive.click();
+  expect(await page.evaluate(() => window.messages.at(-1).type)).toBe('setDefault');
+  await page.evaluate(() => window.postMessage({ type: 'defaultStatus', active: true }, '*'));
+  const active = page.getByRole('button', { name: 'Default Markdown Viewer (active)', exact: true });
+  await expect(active).toBeDisabled(); await expect(active).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => window.postMessage({ type: 'defaultStatus', active: false }, '*'));
+  await expect(inactive).toBeEnabled(); await expect(inactive).toHaveAttribute('aria-pressed', 'false');
+});

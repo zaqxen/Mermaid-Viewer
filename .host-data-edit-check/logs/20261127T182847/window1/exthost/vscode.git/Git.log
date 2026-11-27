@@ -1,0 +1,9 @@
+2026-11-27 18:28:50.741 [info] [main] Log level: Info
+2026-11-27 18:28:50.741 [info] [main] Validating found git in: "C:\Program Files\Git\cmd\git.exe"
+2026-11-27 18:28:50.747 [info] [askpassManager] Creating content-addressed askpass scripts at d:\Projects\NodeJS\Mermaid Viewer\.host-data-edit-check\User\globalStorage\vscode.git\askpass\70789581cae28aa7
+2026-11-27 18:28:50.781 [error] [askpassManager] Failed to create content-addressed askpass scripts: Error: EPERM: operation not permitted, open 'd:\Projects\NodeJS\Mermaid Viewer\.host-data-edit-check\User\globalStorage\vscode.git\askpass\70789581cae28aa7\askpass-main.js'
+2026-11-27 18:28:50.824 [info] [main] Using git "2.56.0.windows.4" from "C:\Program Files\Git\cmd\git.exe"
+2026-11-27 18:28:50.826 [info] [Model][doInitialScan] Initial repository scan started
+2026-11-27 18:28:50.828 [info] [Model][doInitialScan] Initial repository scan completed - repositories (0), closed repositories (0), parent repositories (0), unsafe repositories (0)
+2026-11-27 18:28:51.405 [info] > git rev-parse --show-toplevel [79ms]
+2026-11-27 18:28:51.405 [info] fatal: not a git repository (or any of the parent directories): .git

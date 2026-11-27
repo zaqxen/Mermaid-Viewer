@@ -1,0 +1,14 @@
+{
+    "workbench.editorAssociations": {
+        "*.[mM][dD]": "mermaidBlockPreview.markdown",
+        "*.md": "mermaidBlockPreview.markdown",
+        "*.[mM][aA][rR][kK][dD][oO][wW][nN]": "mermaidBlockPreview.markdown",
+        "*.markdown": "mermaidBlockPreview.markdown",
+        "*.[mM][dD][oO][wW][nN]": "mermaidBlockPreview.markdown",
+        "*.mdown": "mermaidBlockPreview.markdown",
+        "*.[mM][kK][dD]": "mermaidBlockPreview.markdown",
+        "*.mkd": "mermaidBlockPreview.markdown",
+        "*.[mM][kK][dD][nN]": "mermaidBlockPreview.markdown",
+        "*.mkdn": "mermaidBlockPreview.markdown"
+    }
+}

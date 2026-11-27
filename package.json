@@ -1,0 +1,108 @@
+{
+  "name": "mermaid-block-preview",
+  "displayName": "Merkdown Viewer",
+  "description": "Read-only Markdown preview with compact Mermaid diagrams, hover actions and PNG export.",
+  "version": "0.1.11",
+  "icon": "assets/icon.png",
+  "publisher": "zaqxen",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "activationEvents": [
+    "onCommand:mermaidBlockPreview.open"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "mermaidBlockPreview.open",
+        "title": "Merkdown Viewer: Open Preview",
+        "icon": "assets/icon.svg"
+      },
+      {
+        "command": "mermaidBlockPreview.setDefault",
+        "title": "Merkdown Viewer: Set as Default Markdown Viewer"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "mermaidBlockPreview.open",
+          "when": "!explorerResourceIsFolder && resourceExtname =~ /\\.(md|markdown|mdown|mkd|mkdn)$/i",
+          "group": "navigation@20"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "mermaidBlockPreview.open",
+          "when": "editorLangId == markdown"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "mermaidBlockPreview.open",
+          "when": "editorLangId == markdown",
+          "group": "navigation"
+        }
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "mermaidBlockPreview.markdown",
+        "displayName": "Merkdown Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.[mM][dD]"
+          },
+          {
+            "filenamePattern": "*.[mM][aA][rR][kK][dD][oO][wW][nN]"
+          },
+          {
+            "filenamePattern": "*.[mM][dD][oO][wW][nN]"
+          },
+          {
+            "filenamePattern": "*.[mM][kK][dD]"
+          },
+          {
+            "filenamePattern": "*.[mM][kK][dD][nN]"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "mermaidBlockPreview.open",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v",
+        "when": "editorLangId == markdown && editorTextFocus"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test tests/document.test.cjs tests/extension.test.cjs",
+    "test:ui": "playwright test",
+    "vscode:prepublish": "npm run typecheck && npm run build",
+    "package": "npm run vscode:prepublish && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "dompurify": "3.5.0",
+    "markdown-it": "14.3.3",
+    "mermaid": "12.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "@types/markdown-it": "14.1.2",
+    "@types/node": "22.10.2",
+    "@types/vscode": "1.90.0",
+    "@vscode/vsce": "2.26.1",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,129 @@
+import * as vscode from 'vscode';
+import { randomBytes } from 'node:crypto';
+import { parseDocument, Block } from './document';
+
+const viewType = 'mermaidBlockPreview.markdown';
+
+export function activate(context: vscode.ExtensionContext) {
+  const panels = new Map<string, vscode.WebviewPanel>();
+  context.subscriptions.push(vscode.commands.registerCommand('mermaidBlockPreview.setDefault', async () => {
+    try {
+      const config = vscode.workspace.getConfiguration('workbench');
+      const associations = { ...config.get<Record<string, string>>('editorAssociations', {}) };
+      for (const extension of ['md', 'markdown', 'mdown', 'mkd', 'mkdn']) {
+        const pattern = '*.' + [...extension].map(letter => `[${letter}${letter.toUpperCase()}]`).join('');
+        associations[pattern] = viewType;
+        associations['*.' + extension] = viewType;
+      }
+      const inWorkspace = !!vscode.workspace.workspaceFolders?.length;
+      await config.update('editorAssociations', associations, inWorkspace ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global);
+      void vscode.window.showInformationMessage(`Merkdown Viewer is now the default Markdown editor ${inWorkspace ? 'in this workspace' : 'in your user settings'}. Reopen existing files to apply it.`);
+    } catch {
+      void vscode.window.showErrorMessage('Unable to set the default viewer. Use Open With → Configure default editor on a Markdown file.');
+    }
+  }));
+  context.subscriptions.push(vscode.window.registerCustomEditorProvider(viewType, {
+    resolveCustomTextEditor(document, panel) { setupPreview(document, panel, true); }
+  }, { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: false }));
+  context.subscriptions.push(vscode.commands.registerCommand('mermaidBlockPreview.open', async (resource?: vscode.Uri) => {
+    const fromExplorer = resource instanceof vscode.Uri;
+    let doc: vscode.TextDocument | undefined;
+    try {
+      doc = fromExplorer ? await vscode.workspace.openTextDocument(resource) : vscode.window.activeTextEditor?.document;
+    } catch {
+      void vscode.window.showErrorMessage('Unable to open this Markdown file. Check that the file exists and is readable.'); return;
+    }
+    if (!doc || (doc.languageId !== 'markdown' && !/\.(md|markdown|mdown|mkd|mkdn)$/i.test(doc.uri.path))) {
+      void vscode.window.showInformationMessage('Choose a Markdown file, or open one in the text editor first.'); return;
+    }
+    const key = doc.uri.toString();
+    const existing = panels.get(key);
+    if (existing) { existing.reveal(fromExplorer ? existing.viewColumn : vscode.ViewColumn.Beside, !fromExplorer); return; }
+    const panel = vscode.window.createWebviewPanel('mermaidBlockPreview', `Merkdown Viewer: ${doc.uri.path.split('/').pop()}`, { viewColumn: fromExplorer ? vscode.ViewColumn.Active : vscode.ViewColumn.Beside, preserveFocus: !fromExplorer }, {
+      retainContextWhenHidden: true
+    });
+    setupPreview(doc, panel);
+    context.subscriptions.push(panel);
+  }));
+
+  function setupPreview(doc: vscode.TextDocument, panel: vscode.WebviewPanel, customEditor = false) {
+    const key = doc.uri.toString();
+    const root = vscode.Uri.joinPath(context.extensionUri, 'dist');
+    panel.webview.options = { enableScripts: true, enableCommandUris: false, localResourceRoots: [root] };
+    panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'assets', 'icon.png');
+    panels.set(key, panel);
+    let sourceDoc = doc;
+    let blocks: Block[] = [];
+    let ready = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const updateDefaultStatus = () => {
+      if (!ready) return;
+      const associations = vscode.workspace.getConfiguration('workbench', sourceDoc.uri).get<Record<string, string>>('editorAssociations', {});
+      const match = Object.entries(associations)
+        .filter(([pattern]) => vscode.languages.match({ pattern }, sourceDoc) > 0)
+        .sort(([a], [b]) => b.length - a.length)[0];
+      void panel.webview.postMessage({ type: 'defaultStatus', active: match?.[1] === viewType });
+    };
+    const update = () => {
+      blocks = parseDocument(sourceDoc.getText());
+      if (ready) void panel.webview.postMessage({ type: 'document', blocks });
+    };
+    const listener = panel.webview.onDidReceiveMessage(async message => {
+      if (message?.type === 'ready') { ready = true; updateDefaultStatus(); update(); }
+      if (message?.type === 'setDefault') { await vscode.commands.executeCommand('mermaidBlockPreview.setDefault'); updateDefaultStatus(); }
+      if (message?.type === 'edit') {
+        try {
+          await vscode.window.showTextDocument(sourceDoc, { viewColumn: panel.viewColumn, preserveFocus: false });
+          if (!customEditor) panel.dispose();
+        }
+        catch (error) {
+          const detail = error instanceof Error ? error.message : String(error);
+          void vscode.window.showErrorMessage(`Unable to open the Markdown source editor: ${detail}`);
+        }
+      }
+      if (message?.type === 'download' && typeof message.id === 'string') {
+        const block = blocks.flatMap(b => b.kind === 'diagram' ? [b] : b.diagrams ?? []).find(b => b.id === message.id);
+        if (block && typeof message.data === 'string' && message.data.length <= 32 * 1024 * 1024 && /^[A-Za-z0-9+/]+={0,2}$/.test(message.data)) {
+          try {
+            const bytes = Buffer.from(message.data, 'base64');
+            if (!bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) throw new Error('Invalid PNG');
+            const destination = await vscode.window.showSaveDialog({
+              title: 'Download diagram as image', filters: { 'PNG image': ['png'] },
+              defaultUri: sourceDoc.uri.scheme === 'file' ? sourceDoc.uri.with({ path: sourceDoc.uri.path.replace(/\.[^/.]+$/, '') + '-diagram.png' }) : undefined
+            });
+            if (destination) {
+              if (!/\.png$/i.test(destination.path) || destination.toString().toLowerCase() === sourceDoc.uri.toString().toLowerCase()) throw new Error('Choose a PNG destination separate from the source.');
+              await vscode.workspace.fs.writeFile(destination, bytes);
+            }
+            void panel.webview.postMessage({ type: 'downloaded', id: block.id, ok: true, cancelled: !destination });
+          } catch {
+            void vscode.window.showErrorMessage('Unable to save the diagram image. Choose a writable .png destination separate from the source file.');
+            void panel.webview.postMessage({ type: 'downloaded', id: block.id, ok: false });
+          }
+        }
+      }
+      if (message?.type === 'copy' && typeof message.id === 'string') {
+        const block = blocks.flatMap(b => b.kind === 'diagram' ? [b] : b.diagrams ?? []).find(b => b.id === message.id);
+        if (block?.kind === 'diagram') {
+          try {
+            await vscode.env.clipboard.writeText(block.source);
+            void panel.webview.postMessage({ type: 'copied', id: block.id, ok: true });
+          } catch { void panel.webview.postMessage({ type: 'copied', id: block.id, ok: false }); }
+        }
+      }
+    });
+    const changes = vscode.workspace.onDidChangeTextDocument(event => {
+      if (event.document.uri.toString() !== key) return;
+      sourceDoc = event.document;
+      clearTimeout(timer); timer = setTimeout(update, 150);
+    });
+    const configuration = vscode.workspace.onDidChangeConfiguration(event => {
+      if (event.affectsConfiguration('workbench.editorAssociations', sourceDoc.uri)) updateDefaultStatus();
+    });
+    panel.onDidDispose(() => { clearTimeout(timer); listener.dispose(); changes.dispose(); configuration.dispose(); if (panels.get(key) === panel) panels.delete(key); });
+    const nonce = randomBytes(24).toString('base64');
+    const script = panel.webview.asWebviewUri(vscode.Uri.joinPath(root, 'webview.js'));
+    const style = panel.webview.asWebviewUri(vscode.Uri.joinPath(root, 'webview.css'));
+    panel.webview.html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${panel.webview.cspSource} 'unsafe-inline'; img-src blob:; font-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"><link rel="stylesheet" href="${style}"></head><body><main id="document" aria-label="Markdown document preview"></main><script nonce="${nonce}" src="${script}"></script></body></html>`;
+  }
+}

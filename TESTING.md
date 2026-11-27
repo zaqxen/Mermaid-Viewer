@@ -1,0 +1,66 @@
+# Verification — 27 November 2026
+
+Version 0.1.11:
+
+- TypeScript and build passed; all nine Node tests passed. Default status tests cover inactive/active associations, a more specific override, settings changes and listener cleanup.
+- All eighteen browser cases passed across the full run and focused rerun. The new PNG pixel test initially used a data URL blocked by the existing CSP; switching the test to an allowed blob URL passed. No security policy was changed.
+- Verified all seven colors in light and dark mode, flowchart/sequence node colors, gray default, saved color restoration, theme/color state preservation, unchanged SVG/zoom and actual green pixels in PNG output. The default button updates its label, pressed state and disabled state from host status.
+- Isolated VS Code 1.148.0 smoke test passed after the changes. Native interaction in the installed everyday profile remains unverified.
+- Refreshed Details screenshots/GIF using the actual renderer with gray selected. Build them with `node scripts/capture-details.mjs` and `python scripts/animate-details.py` (Pillow required).
+
+Version 0.1.10:
+
+- TypeScript, build and all nine Node tests passed. The custom-editor edit bridge verifies the bound live document, same pane, keyboard focus and error details.
+- Isolated VS Code 1.148.0 host passed: configure this custom editor as default, open Markdown through the ordinary file-opening path, then open its live document using the same text-editor API/options as Edit Markdown. Confirmed a focused Text Editor tab in the same pane and unchanged source bytes.
+- The native pencil click in the everyday profile remains a manual acceptance check after installing and reloading.
+
+Version 0.1.8:
+
+- Strict TypeScript checking and production build; nine Node tests and sixteen Chromium tests cover the current extension.
+- New checks cover icon-only editing, Auto/Dark/Light selection, VS Code and OS theme changes, restored theme selection, page/diagram/menu/error colors, sequence and entity-relationship diagram palettes, striped table rows, preserved diagram DOM/zoom/scroll, and transparent PNG exports in the selected colors.
+- The shortcut contribution maps Ctrl+Shift+V (Cmd+Shift+V on macOS) to Merkdown Viewer only when a Markdown text editor has focus. Verified through manifest tests and isolated VS Code extension-host metadata. Native shortcut keypresses in the everyday VS Code profile remain a manual check after reload.
+- The isolated VS Code 1.148.0 host also verifies preview-first opening, source focus and file bytes, custom-editor registration, and optional default-editor associations. Those association settings are changed only in the isolated test profile.
+- Light and dark previews with table striping and the icon header were visually inspected. PNG export retains transparency and pins the selected theme colors before rasterization.
+
+Manual acceptance after installing: run Developer: Reload Window; open a Markdown text editor and press Ctrl+Shift+V. Check the pencil and theme icons, change VS Code's theme with Auto selected, review tables, and use Copy/PNG export. Native clipboard/Save-dialog delivery, user keybinding conflicts, display scaling and high-contrast themes remain manual checks. The built-in preview command remains available separately; default file opening can still be configured through the existing default-viewer action.
+
+Earlier verification records follow:
+
+Version 0.1.7 verification:
+
+- TypeScript checking and production build passed.
+- All nine Node tests passed, including native custom-editor registration, live unsaved updates, default-association updates for user/workspace scopes, preservation of other file types and settings-write failure handling.
+- All twelve Chromium tests passed. The export regression decodes the actual PNG and verifies fully transparent background pixels alongside opaque diagram content. The preview's default-viewer button sends the expected action.
+- An isolated VS Code 1.148.0 host passed the existing smoke checks plus setting the Markdown default and opening a file with the ordinary `vscode.open` command. The resulting tab was a Merkdown Viewer custom editor, and source bytes were unchanged. Only the project-local test profile's associations were changed.
+- The installed everyday VS Code profile and native Explorer clicks were not exercised for this version. Install 0.1.7 and select the default action to use the new behavior there.
+
+Previous version's verification record follows:
+
+Version 0.1.6 was built and tested on Windows. Node.js 22.23.5 is used for VSIX packaging. Stable VS Code APIs are used; no proposed APIs are enabled.
+
+Passed:
+
+- Strict TypeScript typecheck and production bundle build.
+- The PowerShell updater was exercised under Windows PowerShell 5.1 from outside the project directory, including a same-version reinstall and preservation of the prior VSIX. It selected the existing project-local Node 22 runtime without changing NVM. Supplying this machine's unsupported Node 18 explicitly failed before build/install as intended. Dependency-refresh/download behavior was not exercised because the dependencies and browser were already present.
+- Verified the Merkdown Viewer display name, command title and 256px PNG icon in the manifest tests; visually reviewed the lowercase m/down-arrow icon.
+- Eight Node tests: ordered Markdown parsing; exact CRLF/whitespace/final-newline copy payload; fence variants and invalid diagrams; stable identities; inert HTML/images/links; nested fences; extension message handling, unsaved updates, copy validation and disposal; Explorer preview-first selection, optional source editing, panel reuse and unreadable files. The mocked bridge also verifies PNG Save-dialog options, exact exported bytes, cancellation, invalid-image rejection and refusal to overwrite the source.
+- Twelve Chromium tests using the real bundled renderer and restrictive CSP: hover-only controls and absence of the former toolbar; independent menus; copy request identity; pointer focus/scroll stability; keyboard menu navigation; pan/zoom/reset; optional Edit Markdown; fullscreen sizing, keyboard focus containment, Escape, scroll/height/transform restoration; valid full-diagram PNG generation; broken-diagram error isolation and copying; unchanged source hashes; live edit retention; inert Markdown; fullscreen-card removal cleanup; denied native-fullscreen fallback; renewal styling; nested diagrams and explicit specialized shapes.
+- Three font-size regressions cover 13px, 14px and an oversized 24px Markdown setting: rendered diagram text follows Markdown up to 16px, small diagrams are not enlarged at a wide panel width or fullscreen, the boxes remain proportional to the font, small cards shrink with their content, and the main renewal routes remain straight. The layout uses explicit lower alignment to retain the main path after the font-size change.
+- Compared ten ELK placement variants against the supplied renewal source. The selected compact alignment reduces geometric route bends from 24 to 12 without increasing diagram width materially. The browser regression verifies straight confirmation-to-email and email-to-completion routes, and at most 12 bends in the reference graph. Comparison evidence is in `artifacts/layout/`; run `node scripts/layout-probe.mjs` to reproduce it.
+- Visually inspected the exported PNG and the preview with its open two-item menu. The PNG includes the complete diagram without UI controls.
+- Isolated VS Code 1.148.0 host smoke test: activation, command execution, source focus, clean/dirty behavior, unsaved edits, repeated reveal, unchanged file bytes, selected-resource preview-first opening, no source-editor tab and existing-panel reuse.
+- Runtime dependency versions are unchanged from the previously audited build, which reported zero runtime vulnerabilities against the official npm registry.
+
+The browser tests emulate VS Code's message transport. PNG generation is tested in a real browser; native Save-dialog writes and clipboard writes use mocked VS Code APIs. The host smoke test invokes the Explorer command with the selected file URI rather than clicking the native context menu.
+
+Manual acceptance in the installed VS Code profile:
+
+1. Install 0.1.6. In VS Code's Explorer, right-click `samples/diagrams.md` and choose **Merkdown Viewer: Open Preview**. Confirm preview-first opening and hover/focus controls. Choose Edit Markdown only when desired.
+2. Open each ellipsis menu. Confirm only **Download as image** and **Copy as Code** appear; one menu does not change another diagram. Paste copied code into an unsaved editor and compare whitespace and the final newline.
+3. Download a PNG using the native Save dialog, cancel another download, and open the saved file. Confirm native filesystem delivery and complete chart output.
+4. Use the fullscreen icon, then Escape or the icon to return. Confirm native VS Code behavior and restored reading position. Where the host denies native fullscreen, the chart should fill the preview pane instead.
+5. Zoom with `+`/`-`, reset with `0`, Ctrl+wheel or drag to pan. Edit prose without saving and confirm unchanged charts retain state. Check narrow panels, dark/high-contrast themes, touch behavior, Windows scaling and accessibility as appropriate.
+
+Earlier VSIX versions are preserved. Packaging stages only the explicit extension artifacts; dependencies, browser/profile data and test files are excluded. No publishing or Notepad++ work was performed.
+
+F5 builds and launches via `.vscode/launch.json`. The real-host smoke test is `tests/vscode/run.cjs`; invoke VS Code with `--extensionDevelopmentPath=<this-folder> --extensionTestsPath=<this-folder>/tests/vscode/run.cjs` and isolated user-data/extensions directories. Run browser tests before the host test when retaining its JSON result, because Playwright cleans `test-results` on startup.

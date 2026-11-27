@@ -1,0 +1,40 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { parseDocument } = require('../dist/document.cjs');
+
+test('sample retains ordered prose and all three diagrams', () => {
+  const blocks = parseDocument(fs.readFileSync('samples/diagrams.md', 'utf8'));
+  assert.equal(blocks.filter(b => b.kind === 'diagram').length, 3);
+  assert.deepEqual(blocks.map(b => b.kind), ['prose', 'diagram', 'prose', 'diagram', 'prose', 'diagram', 'prose']);
+  assert.match(blocks.at(-1).html, /final paragraph/);
+});
+test('copy payload preserves CRLF, whitespace and final newline', () => {
+  const body = 'flowchart LR\r\n  A --> B  \r\n';
+  assert.equal(parseDocument('```mermaid\r\n' + body + '```\r\n')[0].source, body);
+});
+test('parser recognizes tilde/long fences and ignores non-fences', () => {
+  assert.equal(parseDocument('~~~mermaid\nflowchart LR\n A-->B\n~~~')[0].kind, 'diagram');
+  assert.equal(parseDocument('````mermaid\nflowchart LR\n A-->B\n````')[0].source, 'flowchart LR\n A-->B\n');
+  assert.equal(parseDocument('Inline `mermaid`\n\n```js\nmermaid\n```').some(b => b.kind === 'diagram'), false);
+  assert.equal(parseDocument('```mermaid\nflowchart LR\n A-->B')[0].source, 'flowchart LR\n A-->B');
+});
+test('stable IDs survive prose edits and inserting a different diagram', () => {
+  const diagram = '```mermaid\nflowchart LR\n A-->B\n```';
+  const id = parseDocument(diagram)[0].id;
+  assert.equal(parseDocument('New prose\n\n' + diagram).find(b => b.kind === 'diagram').id, id);
+  assert.equal(parseDocument('```mermaid\nflowchart TD\n X-->Y\n```\n' + diagram).at(-1).id, id);
+});
+test('raw HTML is escaped and Markdown resources cannot load or navigate', () => {
+  const html = parseDocument('<script>alert(1)</script>\n\n![alt](https://example.com/x.png) [link](https://example.com)')[0].html;
+  assert.doesNotMatch(html, /<script|<img|href=/);
+  assert.match(html, /&lt;script&gt;/);
+});
+test('nested fences retain balanced list and quote structure', () => {
+  const parsed = parseDocument('> Before\n>\n> ```mermaid\n> flowchart LR\n> A-->B\n> ```\n>\n> After\n\n- Item\n\n  ```mermaid\n  flowchart TD\n  X-->Y\n  ```\n');
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].diagrams.length, 2);
+  assert.match(parsed[0].html, /<blockquote>[\s\S]*data-diagram-slot[\s\S]*After[\s\S]*<\/blockquote>/);
+  assert.match(parsed[0].html, /<li>[\s\S]*data-diagram-slot[\s\S]*<\/li>/);
+  assert.equal(parsed[0].diagrams[0].source, 'flowchart LR\nA-->B\n');
+});

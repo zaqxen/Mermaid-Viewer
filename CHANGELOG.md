@@ -1,0 +1,72 @@
+# Change Log
+
+## 0.1.11
+
+- The default-viewer button reflects the current file's editor association and updates when settings change. An active default is highlighted and disabled.
+- Added a diagram color selector: gray (default), blue, black, green, red, orange and white. Colors adapt to light/dark mode and are retained per preview alongside the theme.
+- Color changes preserve diagram layout and zoom, and PNG exports use the selected palette.
+
+## 0.1.10
+
+- Added actual Mermaid/table screenshots in dark and light mode, a looping demo GIF and PNG download examples to the extension Details page.
+- Fixed Edit Markdown when opened as the default custom editor (the view with the editor dropdown). Open the live source directly in the same pane using VS Code's text-editor API.
+- Include the underlying error when source opening fails.
+
+## 0.1.9
+
+- Changed the publisher to `zaqxen`.
+- Edit opens the Markdown source in the same editor pane.
+- Smaller preview controls stay visible while scrolling.
+
+## 0.1.8
+
+- Replaced Edit Markdown and default-viewer action labels with accessible icon buttons.
+- Added Auto, Dark and Light theme icons. Auto follows VS Code; manual selection is retained per preview. Prose, tables, diagrams, errors, menus and PNG colors follow the selected theme without rerendering diagrams.
+- Added alternating row backgrounds to Markdown tables.
+- Routed Ctrl+Shift+V (Cmd+Shift+V on macOS) to Merkdown Viewer while a Markdown text editor has focus. The built-in preview command remains available separately.
+
+## 0.1.7
+
+- Registered Merkdown Viewer as a selectable Markdown custom editor, including VS Code's Open With and Configure default editor flows.
+- Added a Set as Default Markdown Viewer command and preview action. It updates Markdown editor associations in the workspace, or user settings when no workspace is open, preserving other file types.
+- Download as image now produces a transparent PNG, preserving diagram nodes, text and connectors without the solid canvas background.
+
+## 0.1.6
+
+- Renamed the extension and preview to **Merkdown Viewer**, with a lowercase m and down-arrow icon. The extension ID and command ID are retained for compatibility.
+- Scaled flowchart box padding, minimum width, corner radii, label backgrounds and spacing with the capped Markdown font size. Small preview cards also fit their diagrams instead of retaining a 360px minimum height.
+- Added `Update-Extension.ps1` to build, test, package and force-install after changes, including changes that keep the same version. Existing same-version VSIX files are archived before replacement.
+
+## 0.1.5
+
+- Diagram text follows the Markdown preview's normal font size, capped at 16px instead of using a fixed 20px.
+- The same typography is used during layout, display and PNG export; small diagrams are not automatically enlarged in wide panels or fullscreen. Manual zoom remains available.
+
+## 0.1.4
+
+- Changed ELK branch alignment to favor compact straight-through paths instead of balanced branches. The renewal reference now has 12 route bends instead of 24; confirmation-to-email and email-to-completion are straight.
+- Preserved graph connections, labels, original source, styles and hover/fullscreen/export behavior.
+
+## 0.1.3
+
+- Replaced per-card Code/Preview/Zoom/Reset toolbars with hover/focus ellipsis and fullscreen icons.
+- Added Download as image (full-diagram PNG with native Save dialog) and Copy as Code (original Mermaid source).
+- Added fullscreen with Escape, focus containment and scroll restoration; embedded environments can use the expanded preview-pane fallback.
+- Retained keyboard zoom/reset, drag pan, optional Markdown editing and live unsaved updates.
+
+## 0.1.2
+
+- Added a Markdown-file action to the VS Code Explorer context menu. Right-clicking opens and focuses the selected file's preview without showing its source editor first.
+- Added **Edit Markdown** to the preview, opening the bound source file beside it only when requested.
+- Kept the active-editor command, unsaved edits and existing preview reuse. Added handling for unreadable files and tests for resource selection, preview-first behavior and optional editing.
+
+## 0.1.1
+
+- Added the supplied reference's charcoal/blue flowchart presentation: rounded nodes, dashed decisions, bold labels, pill edge labels, and rounded orthogonal routing.
+- Adapted basic flowchart shapes in the rendering copy while preserving original code, copied source, explicit specialized shapes and connections.
+- Sized cards to tall diagrams while retaining the same height across Code/Preview switches; panel resizing preserves card transforms.
+- Added the renewal reference sample and browser coverage for styling, source preservation, subgraphs and existing classes.
+
+## 0.1.0
+
+- Initial local VS Code extension with independent Mermaid cards, live Markdown updates, zoom/pan/reset, read-only source, copy and isolated syntax errors.

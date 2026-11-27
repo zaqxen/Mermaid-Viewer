@@ -1,0 +1,51 @@
+2026-11-27 18:05:24.795 [info] Extension host with pid 11844 started
+2026-11-27 18:05:25.034 [info] ExtensionService#_doActivateExtension vscode.github-authentication, startup: false, activationEvent: 'onAuthenticationRequest:github'
+2026-11-27 18:05:25.056 [info] ExtensionService#_doActivateExtension vscode.emmet, startup: false, activationEvent: 'onLanguage'
+2026-11-27 18:05:25.208 [info] ExtensionService#_doActivateExtension vscode.git-base, startup: true, activationEvent: '*', root cause: vscode.git
+2026-11-27 18:05:25.307 [info] ExtensionService#_doActivateExtension vscode.git, startup: true, activationEvent: '*'
+2026-11-27 18:05:25.344 [info] ExtensionService#_doActivateExtension vscode.github, startup: true, activationEvent: '*'
+2026-11-27 18:05:25.484 [warning] [vscode.git] Accessing a resource scoped configuration without providing a resource is not expected. To get the effective value for 'git.openRepositoryInParentFolders', provide the URI of a resource or 'null' for any resource.
+2026-11-27 18:05:25.484 [warning] [vscode.git] Accessing a resource scoped configuration without providing a resource is not expected. To get the effective value for 'git.showProgress', provide the URI of a resource or 'null' for any resource.
+2026-11-27 18:05:25.522 [info] Eager extensions activated
+2026-11-27 18:05:25.522 [info] [node-compile-cache] extension-host: packaged cache enabled (status: enabled, configured: C:\Users\miran\AppData\Local\Programs\Microsoft VS Code\661626d0e7\resources\app\node-compile-cache\extension-host, active: C:\Users\miran\AppData\Local\Programs\Microsoft VS Code\661626d0e7\resources\app\node-compile-cache\extension-host\v24.22.1-x64-f7f3bcf2)
+2026-11-27 18:05:25.575 [info] ExtensionService#_doActivateExtension TypeScriptTeam.jsts-chat-features, startup: false, activationEvent: 'onStartupFinished'
+2026-11-27 18:05:25.599 [info] ExtensionService#_doActivateExtension vscode.debug-auto-launch, startup: false, activationEvent: 'onStartupFinished'
+2026-11-27 18:05:25.608 [info] ExtensionService#_doActivateExtension vscode.merge-conflict, startup: false, activationEvent: 'onStartupFinished'
+2026-11-27 18:05:25.663 [info] ExtensionService#_doActivateExtension vscode.extension-editing, startup: false, activationEvent: 'onLanguage:markdown'
+2026-11-27 18:05:25.684 [info] ExtensionService#_doActivateExtension vscode.markdown-language-features, startup: false, activationEvent: 'onLanguage:markdown'
+2026-11-27 18:05:26.036 [info] ExtensionService#_doActivateExtension zaqxen.mermaid-block-preview, startup: false, activationEvent: 'onCommand:mermaidBlockPreview.open'
+2026-11-27 18:05:26.460 [info] ExtensionService#_doActivateExtension vscode.markdown-math, startup: false, activationEvent: 'api', root cause: vscode.markdown-language-features
+2026-11-27 18:05:26.471 [info] ExtensionService#_doActivateExtension vscode.mermaid-markdown-features, startup: false, activationEvent: 'api', root cause: vscode.markdown-language-features
+2026-11-27 18:05:26.498 [warning] [vscode.markdown-math] Accessing a resource scoped configuration without providing a resource is not expected. To get the effective value for 'markdown.math.macros', provide the URI of a resource or 'null' for any resource.
+2026-11-27 18:05:28.598 [warning] zaqxen.mermaid-block-preview created a webview without a content security policy: https://aka.ms/vscode-webview-missing-csp
+2026-11-27 18:05:29.184 [info] ExtensionService#_doActivateExtension vscode.configuration-editing, startup: false, activationEvent: 'onLanguage:jsonc'
+2026-11-27 18:05:29.191 [info] ExtensionService#_doActivateExtension vscode.json-language-features, startup: false, activationEvent: 'onLanguage:jsonc'
+2026-11-27 18:05:29.267 [info] ExtensionService#_doActivateExtension vscode.typescript-language-features, startup: false, activationEvent: 'onLanguage:jsonc'
+2026-11-27 18:05:30.596 [info] Extension host terminating: received terminate message from renderer
+2026-11-27 18:05:30.615 [error] Canceled: Canceled
+	at jC (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:32:156645)
+	at r._remoteCall (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:32:162729)
+	at Proxy.<anonymous> (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:32:159482)
+	at Re.<anonymous> (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:176:26660)
+	at Re.dispose (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:166:87517)
+	at DE (c:\Users\miran\AppData\Local\Programs\Microsoft VS Code\661626d0e7\resources\app\extensions\typescript-language-features\dist\extension.js:13:21586)
+	at bl.dispose (c:\Users\miran\AppData\Local\Programs\Microsoft VS Code\661626d0e7\resources\app\extensions\typescript-language-features\dist\extension.js:13:21852)
+	at LC.dispose (c:\Users\miran\AppData\Local\Programs\Microsoft VS Code\661626d0e7\resources\app\extensions\typescript-language-features\dist\extension.js:23:11363)
+	at ho (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:9:17611)
+	at GA._fn (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:172:18852)
+	at GA.dispose (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:26:577)
+	at rA._deactivate (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:172:15169)
+	at file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:172:12471
+	at Array.map (<anonymous>)
+	at rA._deactivateAll (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:172:12459)
+	at rA.terminate (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:172:12810)
+	at r.terminate (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:174:1076)
+	at fl (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:479:12860)
+	at Zm.value (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:479:11002)
+	at w._deliver (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:28:3606)
+	at w.fire (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:28:3924)
+	at va.fire (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:30:8627)
+	at MessagePortMain.<anonymous> (file:///c:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/workbench/api/node/extensionHostProcess.js:479:9234)
+	at MessagePortMain.emit (node:events:514:28)
+	at Object.emit (node:electron/js2c/utility_init:2:2929)
+2026-11-27 18:05:30.621 [info] Extension host with pid 11844 exiting with code 0

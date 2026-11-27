@@ -1,0 +1,92 @@
+2026-11-27 18:28:48.818 [warning] Via 'product.json#extensionEnabledApiProposals' extension 'ms-vscode.remote-repositories' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+2026-11-27 18:28:48.819 [warning] Via 'product.json#extensionEnabledApiProposals' extension 'github.vscode-pull-request-github' wants API proposal 'agentsWindowActivation' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+2026-11-27 18:28:48.820 [warning] Via 'product.json#extensionEnabledApiProposals' extension 'github.remotehub' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+2026-11-27 18:28:48.902 [info] [RemoteAgentHost] Reconciling: desired=[], current=[]
+2026-11-27 18:28:48.930 [info] [AgentHost:renderer] Acquiring MessagePort to agent host...
+2026-11-27 18:28:49.224 [info] [ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+2026-11-27 18:28:49.604 [info] [AgentHost:renderer] MessagePort acquired, creating client...
+2026-11-27 18:28:49.608 [info] [AgentPluginRepositoryService] Both old and new agent-plugins directories exist; skipping directory migration
+2026-11-27 18:28:49.698 [info] Started local extension host with pid 25836.
+2026-11-27 18:28:49.729 [info] Loading development extension at d:\Projects\NodeJS\Mermaid Viewer
+2026-11-27 18:28:50.224 [info] [RemoteAgentHostProtocol] Sending initialize: address=local clientId=1093273d-de57-4a22-90fb-3ebebfd2ffd3 requestId=1
+2026-11-27 18:28:50.229 [info] [RemoteAgentHostProtocol] Initialized: address=local clientId=1093273d-de57-4a22-90fb-3ebebfd2ffd3 durationMs=1296
+2026-11-27 18:28:50.236 [info] [AgentHost:renderer] Protocol connection established; clientId=1093273d-de57-4a22-90fb-3ebebfd2ffd3
+2026-11-27 18:28:50.644 [info] [AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+2026-11-27 18:28:51.059 [error] (node:25836) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+2026-11-27 18:28:51.299 [info] [ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+2026-11-27 18:28:51.923 [info] [AgentHost] No signed-in session resolved for resource: https://api.github.com
+2026-11-27 18:28:51.971 [info] [ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fd0121d5-1c40-451d-b217-aee2a4fcc681" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+2026-11-27 18:28:52.086 [info] [ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fd0121d5-1c40-451d-b217-aee2a4fcc681" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+2026-11-27 18:28:52.138 [info] [AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+2026-11-27 18:28:52.256 [info] [AgentHost] No signed-in session resolved for resource: https://api.github.com
+2026-11-27 18:28:52.302 [info] [AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+2026-11-27 18:28:52.330 [info] [AgentHost] No signed-in session resolved for resource: https://api.github.com
+2026-11-27 18:28:52.361 [info] [AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+2026-11-27 18:28:52.663 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:52.665 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:52.680 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:52.684 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:52.685 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:53.162 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:53.162 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:53.166 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:53.167 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:53.324 [info] [RemoteAgentHost] Reconciling: desired=[], current=[]
+2026-11-27 18:28:53.399 [info] [RemoteAgentHost] Reconciling: desired=[], current=[]
+2026-11-27 18:28:53.433 [info] Settings Sync: Account status changed from uninitialized to unavailable
+2026-11-27 18:28:53.442 [info] [ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fd0121d5-1c40-451d-b217-aee2a4fcc681" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+2026-11-27 18:28:53.939 [info] [ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fd0121d5-1c40-451d-b217-aee2a4fcc681" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+2026-11-27 18:28:54.182 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.195 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.196 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.203 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.357 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.363 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.548 [info] [ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fd0121d5-1c40-451d-b217-aee2a4fcc681" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+2026-11-27 18:28:54.650 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.651 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.652 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.653 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.654 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.656 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.657 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.658 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.659 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.660 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.661 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.662 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.663 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.665 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.666 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.691 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.691 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.692 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.692 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.693 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.693 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.694 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.694 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.714 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.715 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.716 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.717 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.718 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.719 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.719 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.719 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.720 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.722 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.723 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.724 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.725 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.726 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.728 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:54.868 [info] [ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fd0121d5-1c40-451d-b217-aee2a4fcc681" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+2026-11-27 18:28:55.120 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:55.123 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:55.126 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:55.127 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:55.128 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:55.137 [error] [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Could not list installed MCP servers. (refused: policy-context-unavailable)
+2026-11-27 18:28:55.608 [info] [AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false

@@ -1,0 +1,13 @@
+2026-11-27 18:28:47.916 [info] [node-compile-cache] main: packaged cache enabled (status: enabled, configured: C:\Users\miran\AppData\Local\Programs\Microsoft VS Code\661626d0e7\resources\app\node-compile-cache\main, active: C:\Users\miran\AppData\Local\Programs\Microsoft VS Code\661626d0e7\resources\app\node-compile-cache\main\v24.22.1-x64-f7f3bcf2)
+2026-11-27 18:28:47.916 [info] StorageMainService: creating application shared storage
+2026-11-27 18:28:47.916 [info] [shared storage] Creating shared storage database at ':memory:' (wasCreated: true)
+2026-11-27 18:28:47.916 [info] [shared storage] Initializing fallback application storage (path: in-memory)
+2026-11-27 18:28:47.916 [error] Error: Error mutex already exists
+    at Ca.installMutex (file:///C:/Users/miran/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/mainImpl.js:334:30746)
+2026-11-27 18:28:47.935 [info] [shared storage] Fallback application storage initialized with 3 items
+2026-11-27 18:28:48.888 [info] update#setState idle
+2026-11-27 18:28:48.935 [info] AgentHostProcessManager: agent host started
+2026-11-27 18:28:52.220 [error] [AgentHost:stderr] (node:23096) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+
+2026-11-27 18:28:55.897 [info] Extension host with pid 25836 exited with code: 0, signal: unknown.

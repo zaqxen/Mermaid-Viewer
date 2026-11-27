@@ -1,0 +1,53 @@
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --preview-bg:#202123; --preview-fg:#e5e7eb; --preview-surface:#2b2c30; --preview-stripe:#292b30; --preview-border:#494b50; --preview-code:#292a2d;
+  --diagram-bg:#383838; --diagram-node-fill:#0e283e; --diagram-node-border:#40515d; --diagram-text:#80c7ff; --diagram-line:#9b9b9b; --diagram-decision-fill:#202123; --diagram-error:#ffb4ab;
+  --control-bg:#292a2e; --control-hover:#414348; --control-fg:#e5e7eb;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --preview-bg:#fff; --preview-fg:#202124; --preview-surface:#eef1f5; --preview-stripe:#f4f6f9; --preview-border:#ced4dc; --preview-code:#f2f4f7;
+  --diagram-bg:#f8fafc; --diagram-node-fill:#e8f2ff; --diagram-node-border:#94b4d0; --diagram-text:#174f7d; --diagram-line:#64748b; --diagram-decision-fill:#fff; --diagram-error:#a4262c;
+  --control-bg:#eef1f5; --control-hover:#dce4ed; --control-fg:#243447;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; color: var(--preview-fg); background: var(--preview-bg); font-family: var(--vscode-font-family, system-ui); font-size: var(--vscode-font-size, 14px); line-height: 1.6; overflow-anchor: none; }
+main { max-width: 1100px; margin: 0 auto; }
+.document-actions { position: sticky; top: 8px; z-index: 3; width: fit-content; max-width: 100%; margin: 0 0 16px auto; padding: 3px; display: flex; align-items: center; flex-wrap: wrap; gap: 3px; background: var(--preview-bg); border: 1px solid var(--preview-border); border-radius: 8px; }
+.document-actions .icon-button { width: 26px; height: 26px; padding: 3px; }
+.document-actions .icon-button svg { width: 16px; height: 16px; }
+.theme-options { display:flex; gap:2px; padding:2px; border:1px solid var(--preview-border); border-radius:8px; }
+.theme-options button[aria-pressed="true"] { background:var(--control-hover); outline:1px solid var(--diagram-text); outline-offset:-2px; }
+.document-actions select { max-width:100%; font:inherit; font-size:12px; color:var(--control-fg); background:var(--control-bg); border:1px solid var(--preview-border); border-radius:6px; padding:3px; }
+.document-actions button[aria-pressed="true"] { border-color:var(--diagram-text); background:var(--control-hover); }
+.document-actions button:disabled { cursor:default; }
+.prose { overflow-wrap: anywhere; }
+.prose pre { overflow: auto; padding: 16px; background: var(--preview-code); }
+.prose table { width:100%; border-collapse:collapse; margin:16px 0; } .prose td, .prose th { border:1px solid var(--preview-border); padding:8px 12px; text-align:left; }
+.prose thead { background:var(--preview-surface); }
+.prose tbody tr:nth-child(even) { background:var(--preview-stripe); }
+.markdown-link { text-decoration: underline; }
+.diagram-card { position: relative; border: 1px solid var(--preview-border); border-radius: 12px; margin: 20px 0; overflow: hidden; background: var(--diagram-bg); }
+button { font: inherit; color: inherit; background: var(--control-bg); border: 1px solid transparent; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:focus-visible, .viewport:focus-visible { outline: 2px solid var(--vscode-focusBorder, #80c7ff); outline-offset: -2px; }
+.chart-actions { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 2; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.diagram-card:hover > .chart-actions, .diagram-card:focus-within > .chart-actions, .diagram-card.has-menu > .chart-actions, .diagram-card.is-fullscreen > .chart-actions { opacity: 1; pointer-events: auto; }
+.icon-button { display: grid; place-items: center; width: 34px; height: 34px; padding: 5px; font: 24px/1 Arial,sans-serif; color:var(--control-fg); background:var(--control-bg); border:1px solid var(--preview-border); }
+.icon-button:hover { background:var(--control-hover); }
+.icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.chart-menu { position: absolute; top: 40px; right: 40px; min-width: 190px; padding: 5px; border:1px solid var(--preview-border); border-radius: 9px; background:var(--control-bg); box-shadow: 0 5px 20px #0005; color:var(--control-fg); }
+.chart-menu button { display: block; width: 100%; text-align: left; padding: 8px 12px; color: inherit; background: transparent; white-space: nowrap; }
+.chart-menu button:hover, .chart-menu button:focus-visible { background:var(--control-hover); }
+.chart-menu button:disabled { color: #888; cursor: default; }
+.status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.status:not(:empty) { z-index: 3; bottom: 12px; left: 12px; width: auto; height: auto; padding: 5px 10px; clip-path: none; border-radius: 6px; background:var(--control-bg); color:var(--control-fg); font-size: 12px; }
+.card-body { height: 360px; position: relative; }
+.viewport { height: 100%; width: 100%; margin: 0; overflow: hidden; cursor: grab; background: var(--diagram-bg); color:var(--diagram-text); touch-action: none; }
+.viewport:active { cursor: grabbing; }
+.drawing { transform-origin: 50% 0; padding: 24px; width: 100%; display: flex; justify-content: center; }
+.diagram-placeholder { margin: 20px 0; }
+.diagram-card.is-fullscreen { position: fixed; inset: 0; margin: 0; border: 0; border-radius: 0; z-index: 1000; height: 100vh; }
+.diagram-card.is-fullscreen .card-body { height: 100% !important; }
+@media (hover: none) { .chart-actions { opacity: 1; pointer-events: auto; } }
+@media (prefers-reduced-motion: reduce) { .chart-actions { transition: none; } }
+[hidden] { display: none !important; }
