@@ -1,8 +1,8 @@
 {
   "name": "mermaid-block-preview",
-  "displayName": "Merkdown Viewer",
+  "displayName": "zaqxen Merkdown — Markdown & Mermaid Preview",
   "description": "Read-only Markdown preview with compact Mermaid diagrams, hover actions and PNG export.",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "repository": { "type": "git", "url": "https://github.com/zaqxen/Mermaid-Viewer.git" },
   "icon": "assets/icon.png",
   "publisher": "zaqxen",
@@ -21,12 +21,12 @@
     "commands": [
       {
         "command": "mermaidBlockPreview.open",
-        "title": "Merkdown Viewer: Open Preview",
+        "title": "zaqxen Merkdown — Markdown & Mermaid Preview: Open Preview",
         "icon": "assets/icon.svg"
       },
       {
         "command": "mermaidBlockPreview.setDefault",
-        "title": "Merkdown Viewer: Set as Default Markdown Viewer"
+        "title": "zaqxen Merkdown — Markdown & Mermaid Preview: Set as Default Markdown Viewer"
       }
     ],
     "menus": {
@@ -54,7 +54,7 @@
     "customEditors": [
       {
         "viewType": "mermaidBlockPreview.markdown",
-        "displayName": "Merkdown Viewer",
+        "displayName": "zaqxen Merkdown — Markdown & Mermaid Preview",
         "selector": [
           {
             "filenamePattern": "*.[mM][dD]"

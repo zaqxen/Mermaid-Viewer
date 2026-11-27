@@ -12,7 +12,7 @@ exports.run = async function () {
   assert.equal(doc.isDirty, false);
   await vscode.commands.executeCommand('mermaidBlockPreview.open');
   const extension = vscode.extensions.getExtension('zaqxen.mermaid-block-preview');
-  assert.equal(extension.packageJSON.displayName, 'Merkdown Viewer');
+  assert.equal(extension.packageJSON.displayName, 'zaqxen Merkdown — Markdown & Mermaid Preview');
   assert.equal(extension.packageJSON.icon, 'assets/icon.png');
   assert.ok(fs.existsSync(path.join(extension.extensionPath, extension.packageJSON.icon)));
   const shortcut = extension.packageJSON.contributes.keybindings.find(binding => binding.key === 'ctrl+shift+v');

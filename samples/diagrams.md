@@ -1,4 +1,4 @@
-# Merkdown Viewer sample
+# zaqxen Merkdown — Markdown & Mermaid Preview sample
 
 Each diagram has its own hover menu. **Copy as Code** preserves the fence body, including its final newline. **Download as image** saves a PNG; the adjacent fullscreen icon expands the chart.
 

@@ -1,5 +1,9 @@
 # Change Log
 
+## 0.1.13
+
+- Renamed the Marketplace listing, editor, commands and preview to **zaqxen Merkdown — Markdown & Mermaid Preview** to distinguish the extension with its publisher name. Existing extension and command IDs remain compatible.
+
 ## 0.1.12
 
 - Fixed broken animated demo and screenshot images in VS Code's extension Details tab. Packaged README image and content links now resolve to HTTPS resources pinned to a verified public repository commit.

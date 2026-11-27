@@ -136,9 +136,9 @@ test('Explorer opens the selected file preview first; editing is explicit and fa
   assert.equal(creates, 1);
   assert.match(errors.at(-1), /Unable to open/);
   const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.equal(manifest.displayName, 'Merkdown Viewer');
+  assert.equal(manifest.displayName, 'zaqxen Merkdown — Markdown & Mermaid Preview');
   assert.equal(manifest.icon, 'assets/icon.png');
-  assert.equal(manifest.contributes.commands[0].title, 'Merkdown Viewer: Open Preview');
+  assert.equal(manifest.contributes.commands[0].title, 'zaqxen Merkdown — Markdown & Mermaid Preview: Open Preview');
   const icon = fs.readFileSync(manifest.icon);
   assert.equal(icon.readUInt32BE(16), 256); assert.equal(icon.readUInt32BE(20), 256);
   const menu = manifest.contributes.menus['explorer/context'][0];

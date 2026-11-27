@@ -1,4 +1,4 @@
-# Merkdown Viewer
+# zaqxen Merkdown — Markdown & Mermaid Preview
 
 A local, read-only VS Code preview with minimal hover controls on each Mermaid diagram. Windows friendly; no account, remote renderer or AI service.
 
@@ -32,25 +32,25 @@ Hover over a diagram, open **⋯**, then choose **Download as image**. Select a 
 
 ## Open a Markdown preview
 
-Install `mermaid-block-preview-0.1.12.vsix` using **Extensions → … → Install from VSIX…**, or:
+Install `mermaid-block-preview-0.1.13.vsix` using **Extensions → … → Install from VSIX…**, or:
 
 ```powershell
-code --install-extension .\mermaid-block-preview-0.1.12.vsix
+code --install-extension .\mermaid-block-preview-0.1.13.vsix
 ```
 
-In VS Code's Explorer, **right-click a `.md` file → Merkdown Viewer: Open Preview**. This opens the preview first and focuses it; opening the source editor is optional. Choose the **Edit Markdown** pencil icon at the top of the preview to open the source editor in the same pane. Your edits update an open preview automatically; saving remains under your control. The Explorer action also accepts `.markdown`, `.mdown`, `.mkd` and `.mkdn`, including uppercase extensions.
+In VS Code's Explorer, **right-click a `.md` file → zaqxen Merkdown — Markdown & Mermaid Preview: Open Preview**. This opens the preview first and focuses it; opening the source editor is optional. Choose the **Edit Markdown** pencil icon at the top of the preview to open the source editor in the same pane. Your edits update an open preview automatically; saving remains under your control. The Explorer action also accepts `.markdown`, `.mdown`, `.mkd` and `.mkdn`, including uppercase extensions.
 
-For a Markdown file already open in the text editor, you can also run **Merkdown Viewer: Open Preview** from the Command Palette. That route opens beside the source and preserves its keyboard focus. To make ordinary file clicks open Merkdown Viewer, choose the **Set as Default Markdown Viewer** icon at the top of the preview, or run **Merkdown Viewer: Set as Default Markdown Viewer** from the Command Palette. This updates VS Code's **Workbench → Editor Associations** setting for Markdown extensions in the current workspace (or user settings when no workspace is open), preserving other file types. Reopen existing tabs afterward. More specific file/path associations may still take precedence.
+For a Markdown file already open in the text editor, you can also run **zaqxen Merkdown — Markdown & Mermaid Preview: Open Preview** from the Command Palette. That route opens beside the source and preserves its keyboard focus. To make ordinary file clicks open zaqxen Merkdown — Markdown & Mermaid Preview, choose the **Set as Default Markdown Viewer** icon at the top of the preview, or run **zaqxen Merkdown — Markdown & Mermaid Preview: Set as Default Markdown Viewer** from the Command Palette. This updates VS Code's **Workbench → Editor Associations** setting for Markdown extensions in the current workspace (or user settings when no workspace is open), preserving other file types. Reopen existing tabs afterward. More specific file/path associations may still take precedence.
 
-You can also right-click a Markdown file → **Open With… → Configure default editor… → Merkdown Viewer**. To change back, choose **Text Editor** or another viewer there. The extension registers as an optional editor until you select a default. This controls VS Code file opening; Windows File Explorer associations are separate.
+You can also right-click a Markdown file → **Open With… → Configure default editor… → zaqxen Merkdown — Markdown & Mermaid Preview**. To change back, choose **Text Editor** or another viewer there. The extension registers as an optional editor until you select a default. This controls VS Code file opening; Windows File Explorer associations are separate.
 
 **Diagram colors:** use the **Diagram color** selector in the preview header to choose **Gray** (default), **Blue**, **Black**, **Green**, **Red**, **Orange** or **White**. Colors adapt to dark and light mode, and the selection is retained for that preview. Changing colors preserves layout and zoom; PNG exports use the selected colors.
 
-The default-viewer button highlights and reads **Default Markdown Viewer (active)** when Merkdown Viewer is already assigned to the current file. It is disabled while active and updates when editor associations change. Use VS Code’s **Open With… → Configure default editor…** to choose a different default.
+The default-viewer button highlights and reads **Default Markdown Viewer (active)** when zaqxen Merkdown — Markdown & Mermaid Preview is already assigned to the current file. It is disabled while active and updates when editor associations change. Use VS Code’s **Open With… → Configure default editor…** to choose a different default.
 
 The header has a pencil icon for editing and adjacent **Auto**, **Dark** and **Light** theme icons (monitor, moon and sun). Auto follows VS Code's light/dark theme, with the operating-system preference as a fallback outside VS Code. Manual theme choices are retained for that preview. The entire document, diagrams, menus, syntax errors and PNG colors follow the selected mode; diagram layout and zoom are preserved. Markdown tables use alternating row backgrounds in both themes.
 
-**Ctrl+Shift+V** opens Merkdown Viewer while a Markdown text editor has focus (**Cmd+Shift+V** on macOS). This replaces the standard preview shortcut; the built-in Markdown preview command remains available through the Command Palette. Existing personal keybindings can override extension defaults.
+**Ctrl+Shift+V** opens zaqxen Merkdown — Markdown & Mermaid Preview while a Markdown text editor has focus (**Cmd+Shift+V** on macOS). This replaces the standard preview shortcut; the built-in Markdown preview command remains available through the Command Palette. Existing personal keybindings can override extension defaults.
 
 Hover over a diagram to reveal **⋯** and its adjacent fullscreen icon. The ellipsis menu contains **Download as image** and **Copy as Code**. Download saves the entire diagram as a transparent PNG with no canvas background through VS Code's Save dialog, regardless of the current zoom/pan. Copy uses VS Code's clipboard API and preserves the original fence body's whitespace, line endings and final newline. For nested list/quote fences, Markdown container indentation is removed. Copies do not include surrounding fences. Broken diagrams still support copying; their image export is disabled.
 

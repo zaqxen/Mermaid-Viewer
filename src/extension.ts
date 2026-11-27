@@ -17,7 +17,7 @@ export function activate(context: vscode.ExtensionContext) {
       }
       const inWorkspace = !!vscode.workspace.workspaceFolders?.length;
       await config.update('editorAssociations', associations, inWorkspace ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global);
-      void vscode.window.showInformationMessage(`Merkdown Viewer is now the default Markdown editor ${inWorkspace ? 'in this workspace' : 'in your user settings'}. Reopen existing files to apply it.`);
+      void vscode.window.showInformationMessage(`zaqxen Merkdown — Markdown & Mermaid Preview is now the default Markdown editor ${inWorkspace ? 'in this workspace' : 'in your user settings'}. Reopen existing files to apply it.`);
     } catch {
       void vscode.window.showErrorMessage('Unable to set the default viewer. Use Open With → Configure default editor on a Markdown file.');
     }
@@ -39,7 +39,7 @@ export function activate(context: vscode.ExtensionContext) {
     const key = doc.uri.toString();
     const existing = panels.get(key);
     if (existing) { existing.reveal(fromExplorer ? existing.viewColumn : vscode.ViewColumn.Beside, !fromExplorer); return; }
-    const panel = vscode.window.createWebviewPanel('mermaidBlockPreview', `Merkdown Viewer: ${doc.uri.path.split('/').pop()}`, { viewColumn: fromExplorer ? vscode.ViewColumn.Active : vscode.ViewColumn.Beside, preserveFocus: !fromExplorer }, {
+    const panel = vscode.window.createWebviewPanel('mermaidBlockPreview', `zaqxen Merkdown — Markdown & Mermaid Preview: ${doc.uri.path.split('/').pop()}`, { viewColumn: fromExplorer ? vscode.ViewColumn.Active : vscode.ViewColumn.Beside, preserveFocus: !fromExplorer }, {
       retainContextWhenHidden: true
     });
     setupPreview(doc, panel);

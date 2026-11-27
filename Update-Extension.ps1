@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-Build, validate, package and install Merkdown Viewer into local VS Code.
+Build, validate, package and install zaqxen Merkdown — Markdown & Mermaid Preview into local VS Code.
 .EXAMPLE
 .\Update-Extension.ps1
 .EXAMPLE
