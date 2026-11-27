@@ -6,7 +6,7 @@ const { createVSIX } = createRequire(import.meta.url)('@vscode/vsce');
 const root = process.cwd();
 // VS Code's extension Details renderer needs HTTPS media URLs. Pin these to
 // the public commit whose demo assets were verified, rather than local VSIX paths.
-const detailsRevision = '324e36bfbf69c6d750639be4a31687677b3ed407';
+const detailsRevision = 'f3e0d249e6117c91d25b8f52d53ae68d314bd904';
 const baseImagesUrl = `https://raw.githubusercontent.com/zaqxen/Mermaid-Viewer/${detailsRevision}/`;
 const baseContentUrl = `https://github.com/zaqxen/Mermaid-Viewer/blob/${detailsRevision}/`;
 const tempRoot = await realpath(tmpdir());
@@ -18,7 +18,7 @@ try {
   delete manifest.devDependencies;
   delete manifest.dependencies;
   await writeFile(path.join(stage, 'package.json'), JSON.stringify(manifest, null, 2));
-  for (const file of ['README.md', 'TESTING.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.png', 'assets/icon.svg', 'assets/details/preview.gif', 'assets/details/dark.png', 'assets/details/light.png', 'assets/details/png-menu.png', 'assets/details/diagram-export.png', 'samples/details.md', 'samples/diagrams.md', 'samples/renewal.md', 'dist/extension.js', 'dist/webview.js', 'dist/webview.css', 'dist/THIRD_PARTY_NOTICES.txt']) {
+  for (const file of ['README.md', 'TESTING.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.png', 'assets/icon.svg', 'assets/details/preview.gif', 'assets/details/dark.png', 'assets/details/light.png', 'assets/details/png-menu.png', 'assets/details/diagram-export.png', 'assets/details/vertical-colors.gif', 'samples/vertical.md', 'samples/details.md', 'samples/diagrams.md', 'samples/renewal.md', 'dist/extension.js', 'dist/webview.js', 'dist/webview.css', 'dist/THIRD_PARTY_NOTICES.txt']) {
     const destination = path.join(stage, file);
     await mkdir(path.dirname(destination), { recursive: true });
     await copyFile(path.join(root, file), destination);
