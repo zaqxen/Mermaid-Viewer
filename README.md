@@ -21,6 +21,7 @@ Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, de
 - **Pan, zoom, and fullscreen:** drag to explore larger diagrams and expand a chart for a closer look.
 - **Download as image:** hover over a diagram and choose **⋯ → Download as image** to save the complete diagram as a transparent PNG.
 - **Copy as Code:** choose **⋯ → Copy as Code** to copy the original Mermaid code, ready to paste and reuse. The surrounding Markdown fences are not included.
+- **Monospace preview:** open **⋯ → Mono** to toggle monospace text and tables. Your choice is remembered across restarts.
 - **Edit Markdown:** click the pencil icon to open the source. The preview updates as you edit.
 - **Set as default preview:** open **⋯ → Set as Default Markdown Viewer** in the preview toolbar to open Markdown files directly in this viewer. Reopen existing tabs to apply the change.
 

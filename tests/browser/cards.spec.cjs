@@ -383,6 +383,25 @@ test('saved color restores and default-viewer button reflects live status', asyn
   await expect(inactive).toBeEnabled(); await expect(inactive).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('Mono changes preview text and persists while table headers never wrap', async ({ page }) => {
+  await setup(page);
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('A paragraph.\n\n| A long header label | Other |\n| --- | --- |\n| Value | Value |'));
+  await openOptions(page);
+  const mono = page.getByRole('button', { name: 'Mono', exact: true });
+  await expect(mono).toHaveAttribute('aria-pressed', 'false');
+  await mono.click();
+  await expect(mono).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.locator('.prose').evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/monospace|Consolas/);
+  expect(await page.evaluate(() => window.messages.filter(m => m.type === 'savePreferences').at(-1).mono)).toBe(true);
+  await page.setViewportSize({ width: 340, height: 700 });
+  await expect(page.locator('th').first()).toHaveCSS('white-space', 'nowrap');
+  await expect(page.locator('th').first()).toHaveCSS('word-break', 'normal');
+  await page.evaluate(() => window.postMessage({ type: 'preferences', theme: 'dark', color: 'gray', mono: true }, '*'));
+  await expect(mono).toHaveAttribute('aria-pressed', 'true');
+  await mono.click();
+  await expect(page.locator('html')).toHaveAttribute('data-mono', 'false');
+});
+
 test('stored appearance overrides stale tab state and user changes request persistent saves', async ({ page }) => {
   await setup(page);
   await page.evaluate(() => window.postMessage({ type: 'preferences', theme: 'light', color: 'red' }, '*'));
@@ -392,7 +411,7 @@ test('stored appearance overrides stale tab state and user changes request persi
   await expect(page.getByRole('combobox', { name: 'Diagram color' })).toHaveValue('red');
   await page.getByRole('button', { name: 'Auto theme' }).click();
   await page.getByRole('combobox', { name: 'Diagram color' }).selectOption('green');
-  expect(await page.evaluate(() => window.messages.filter(m => m.type === 'savePreferences').at(-1))).toEqual({ type: 'savePreferences', theme: 'auto', color: 'green' });
+  expect(await page.evaluate(() => window.messages.filter(m => m.type === 'savePreferences').at(-1))).toEqual({ type: 'savePreferences', theme: 'auto', color: 'green', mono: false });
   await page.evaluate(() => window.postMessage({ type: 'preferences', theme: 'dark', color: 'blue' }, '*'));
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('combobox', { name: 'Diagram color' })).toHaveValue('blue');

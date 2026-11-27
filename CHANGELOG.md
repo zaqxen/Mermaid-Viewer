@@ -1,5 +1,10 @@
 # Change Log
 
+## 0.1.21
+
+- Prevent wrapping and word breaks in table headers.
+- Add a persistent Mono toggle before the default-viewer option for monospace Markdown text and tables.
+
 ## 0.1.20
 
 - Remember diagram color and Auto/Dark/Light appearance across closed previews and VS Code restarts using persistent extension storage.

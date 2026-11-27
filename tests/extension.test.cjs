@@ -70,12 +70,12 @@ test('extension bridge reads unsaved text, copies exact body, preserves editor f
   assert.equal(openedFiles.length, 1);
   dispose(); assert.equal(disposed, 3);
   for (const theme of ['light', 'dark', 'auto']) {
-    await receive({ type: 'savePreferences', theme, color: 'green' });
+    await receive({ type: 'savePreferences', theme, color: 'green', mono: true });
     assert.equal(storedPreferences.get('previewAppearance').theme, theme);
     sandbox.module.exports.activate(context);
     await command(); await receive({ type: 'ready' });
     const restored = messages.filter(m => m.type === 'preferences').at(-1);
-    assert.equal(restored.theme, theme); assert.equal(restored.color, 'green');
+    assert.equal(restored.theme, theme); assert.equal(restored.color, 'green'); assert.equal(restored.mono, true);
   }
   await receive({ type: 'savePreferences', theme: 'invalid', color: 'invalid' });
   assert.equal(storedPreferences.get('previewAppearance').theme, 'auto');

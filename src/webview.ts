@@ -3,7 +3,7 @@ import DOMPurify from 'dompurify';
 import type { Block } from './document';
 import { presentFlowchart, diagramTypography } from './flowchartPresentation';
 
-declare function acquireVsCodeApi(): { postMessage(message: unknown): void; getState?(): { theme?: string; color?: string }; setState?(state: { theme: string; color: string }): void };
+declare function acquireVsCodeApi(): { postMessage(message: unknown): void; getState?(): { theme?: string; color?: string; mono?: boolean }; setState?(state: { theme: string; color: string; mono: boolean }): void };
 const vscode = acquireVsCodeApi();
 const { fontSize: diagramFontSize, style: diagramStyle, scale: diagramScale, dimensions: diagramDimensions, canvasPadding } = diagramTypography(Number.parseFloat(getComputedStyle(document.body).fontSize));
 mermaid.initialize({
@@ -40,9 +40,10 @@ const palettes = {
 type DiagramColor = keyof typeof palettes;
 const savedColor = vscode.getState?.()?.color;
 let diagramColor: DiagramColor = savedColor && Object.hasOwn(palettes, savedColor) ? savedColor as DiagramColor : 'gray';
+let mono = vscode.getState?.()?.mono === true;
 const saveState = () => {
-  vscode.setState?.({ theme: themeMode, color: diagramColor });
-  vscode.postMessage({ type: 'savePreferences', theme: themeMode, color: diagramColor });
+  vscode.setState?.({ theme: themeMode, color: diagramColor, mono });
+  vscode.postMessage({ type: 'savePreferences', theme: themeMode, color: diagramColor, mono });
 };
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const themeButtons = new Map<ThemeMode, HTMLButtonElement>();
@@ -81,7 +82,9 @@ optionsButton.setAttribute('aria-controls', previewOptions.id);
 const themeLabel = document.createElement('span'); themeLabel.textContent = 'Appearance';
 const colorLabel = document.createElement('label'); colorLabel.textContent = 'Diagram color';
 colorLabel.append(colorPicker);
-previewOptions.append(themeLabel, themeGroup, colorLabel, defaultButton);
+const monoButton = button('Mono', () => { mono = !mono; saveState(); applyTheme(); });
+monoButton.title = 'Monospace preview'; monoButton.setAttribute('aria-pressed', String(mono));
+previewOptions.append(themeLabel, themeGroup, colorLabel, monoButton, defaultButton);
 documentActions.append(optionsButton, previewOptions);
 document.addEventListener('pointerdown', event => {
   if (!documentActions.contains(event.target as Node)) closePreviewOptions();
@@ -96,6 +99,8 @@ documentActions.addEventListener('focusout', event => {
 });
 root.before(documentActions);
 function applyTheme() {
+  document.documentElement.dataset.mono = String(mono);
+  monoButton.setAttribute('aria-pressed', String(mono));
   const lightHost = document.body.classList.contains('vscode-light') || document.body.classList.contains('vscode-high-contrast-light');
   const darkHost = document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast');
   document.documentElement.dataset.theme = themeMode === 'auto' ? (lightHost ? 'light' : darkHost || systemTheme.matches ? 'dark' : 'light') : themeMode;
@@ -446,9 +451,9 @@ function update(blocks: Block[]) {
 window.addEventListener('message', event => {
   const message = event.data;
   if (message?.type === 'preferences' && ['auto', 'dark', 'light'].includes(message.theme) && Object.hasOwn(palettes, message.color)) {
-    themeMode = message.theme; diagramColor = message.color;
+    themeMode = message.theme; diagramColor = message.color; mono = message.mono === true;
     colorPicker.value = diagramColor;
-    vscode.setState?.({ theme: themeMode, color: diagramColor });
+    vscode.setState?.({ theme: themeMode, color: diagramColor, mono });
     applyTheme();
   }
   if (message?.type === 'defaultStatus') {
