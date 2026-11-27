@@ -42,6 +42,15 @@ try {
   await page.waitForFunction(() => window.messages.some(message => message.type === 'download'));
   const download = await page.evaluate(() => window.messages.find(message => message.type === 'download'));
   await writeFile('assets/details/diagram-export.png', Buffer.from(download.data, 'base64'));
+  await card.getByRole('button', { name: 'More diagram actions' }).click();
+  await page.setViewportSize({ width: 1060, height: 900 });
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(await readFile('samples/vertical.md', 'utf8')));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  for (const color of ['gray', 'blue', 'green']) {
+    await page.getByRole('combobox', { name: 'Diagram color' }).selectOption(color);
+    await expect(page.locator('.diagram-card svg.flowchart')).toBeVisible();
+    await capture('vertical-' + color);
+  }
   console.log('Captured dark/light diagrams and tables, PNG menu, and actual PNG export.');
 } finally {
   await browser.close();
