@@ -32,10 +32,10 @@ Hover over a diagram, open **⋯**, then choose **Download as image**. Select a 
 
 ## Open a Markdown preview
 
-Install `mermaid-block-preview-0.1.11.vsix` using **Extensions → … → Install from VSIX…**, or:
+Install `mermaid-block-preview-0.1.12.vsix` using **Extensions → … → Install from VSIX…**, or:
 
 ```powershell
-code --install-extension .\mermaid-block-preview-0.1.11.vsix
+code --install-extension .\mermaid-block-preview-0.1.12.vsix
 ```
 
 In VS Code's Explorer, **right-click a `.md` file → Merkdown Viewer: Open Preview**. This opens the preview first and focuses it; opening the source editor is optional. Choose the **Edit Markdown** pencil icon at the top of the preview to open the source editor in the same pane. Your edits update an open preview automatically; saving remains under your control. The Explorer action also accepts `.markdown`, `.mdown`, `.mkd` and `.mkdn`, including uppercase extensions.

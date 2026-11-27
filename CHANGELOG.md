@@ -1,5 +1,10 @@
 # Change Log
 
+## 0.1.12
+
+- Fixed broken animated demo and screenshot images in VS Code's extension Details tab. Packaged README image and content links now resolve to HTTPS resources pinned to a verified public repository commit.
+- Added repository metadata for extension documentation links. Diagram rendering continues to use its bundled local resources.
+
 ## 0.1.11
 
 - The default-viewer button reflects the current file's editor association and updates when settings change. An active default is highlighted and disabled.

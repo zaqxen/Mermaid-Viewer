@@ -1,5 +1,13 @@
 # Verification — 27 November 2026
 
+Version 0.1.12:
+
+- Fixed the packaging layer rather than changing the preview renderer: the source README keeps repository-relative paths, while the VSIX README rewrites images/content links to public HTTPS URLs pinned to commit `324e36bfbf69c6d750639be4a31687677b3ed407`.
+- Verified anonymous HTTP 200 responses, image MIME types and byte-for-byte SHA-256 matches for the GIF, three inline screenshots and linked exported PNG. All four inline image URLs in the packaged README are HTTPS; the installed README matches the package.
+- Confirmed the animated demo loads and changes frames in the actual VS Code 1.148.0 extension Details tab in a fresh isolated profile. The existing working profile was updated without restarting its active window.
+- All nine Node tests and eighteen browser tests passed. The updater now rejects unresolved relative README image URLs before installation. Earlier VSIX builds are preserved. No remote push or Marketplace publishing was performed.
+- The working window may show cached extension metadata until it is reloaded; close/reopen Details or run Developer: Reload Window. The Details documentation images need access to the public GitHub image host.
+
 Version 0.1.11:
 
 - TypeScript and build passed; all nine Node tests passed. Default status tests cover inactive/active associations, a more specific override, settings changes and listener cleanup.

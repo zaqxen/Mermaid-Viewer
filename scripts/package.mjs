@@ -4,6 +4,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 const { createVSIX } = createRequire(import.meta.url)('@vscode/vsce');
 const root = process.cwd();
+// VS Code's extension Details renderer needs HTTPS media URLs. Pin these to
+// the public commit whose demo assets were verified, rather than local VSIX paths.
+const detailsRevision = '324e36bfbf69c6d750639be4a31687677b3ed407';
+const baseImagesUrl = `https://raw.githubusercontent.com/zaqxen/Mermaid-Viewer/${detailsRevision}/`;
+const baseContentUrl = `https://github.com/zaqxen/Mermaid-Viewer/blob/${detailsRevision}/`;
 const tempRoot = await realpath(tmpdir());
 const stage = await mkdtemp(path.join(tempRoot, 'mermaid-block-preview-'));
 try {
@@ -19,7 +24,7 @@ try {
     await copyFile(path.join(root, file), destination);
   }
   const output = path.join(root, `${manifest.name}-${manifest.version}.vsix`);
-  await createVSIX({ cwd: stage, packagePath: output, dependencies: false, allowMissingRepository: true, rewriteRelativeLinks: false });
+  await createVSIX({ cwd: stage, packagePath: output, dependencies: false, baseImagesUrl, baseContentUrl, rewriteRelativeLinks: true });
   console.log(`Created ${output}`);
 } finally {
   // Delete only the freshly generated, verified temporary staging directory.

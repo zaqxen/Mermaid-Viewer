@@ -103,6 +103,20 @@ try {
     Invoke-Step 'Packaging extension' $NodePath @('scripts/package.mjs')
     if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) { throw 'Packaging did not produce the expected VSIX.' }
 
+    # The Details tab cannot resolve relative README image paths inside a VSIX.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::OpenRead($packagePath)
+    try {
+        $readmeEntry = $archive.GetEntry('extension/README.md')
+        if (-not $readmeEntry) { throw 'The package is missing its README.' }
+        $reader = [IO.StreamReader]::new($readmeEntry.Open())
+        try { $readmeText = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        foreach ($image in [regex]::Matches($readmeText, '!\[[^\]]*\]\(([^)\s]+)\)')) {
+            if ($image.Groups[1].Value -notmatch '^https://') { throw "Unresolved Details image URL: $($image.Groups[1].Value)" }
+        }
+    } finally { $archive.Dispose() }
+    Write-Host 'Verified packaged Details image URLs.'
+
     # Force is intentional: source changes must install even without a version bump.
     Invoke-Step 'Installing into VS Code' $CodePath @('--install-extension', $packagePath, '--force')
     $installed = @(& $CodePath --list-extensions --show-versions)
