@@ -2,14 +2,58 @@ import MarkdownIt from 'markdown-it';
 import { createHash } from 'node:crypto';
 
 export type Diagram = { id: string; kind: 'diagram'; source: string; renderSource: string };
-export type Block = { id: string; kind: 'prose'; html: string; diagrams?: Diagram[] } | Diagram;
+export type Block = { id: string; kind: 'prose'; html: string; diagrams?: Diagram[]; links?: string[] } | Diagram;
 const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
-// Markdown never fetches resources or navigates the webview.
-md.renderer.rules.image = (tokens, i) => md.utils.escapeHtml(tokens[i].content);
-md.renderer.rules.link_open = () => '<span class="markdown-link">';
+const standardImages = new MarkdownIt({ html: false });
+// Accept pasted image syntax with an escaped opening parenthesis. Keep this
+// inside inline parsing so code spans, code fences and copied source stay intact.
+md.inline.ruler.before('image', 'escaped_image', (state, silent) => {
+  const match = /^!\[((?:\\.|[^\]\\])*)\]\\\(([^\s]*?)(?:\\\)|\))/.exec(state.src.slice(state.pos, state.posMax));
+  if (!match) return false;
+  const normalized = `![${match[1]}](${match[2]})`;
+  const children = standardImages.parseInline(normalized, {})[0]?.children;
+  if (children?.length !== 1 || children[0].type !== 'image') return false;
+  if (!silent) {
+    const image = children[0];
+    const token = state.push('image', 'img', 0);
+    token.attrs = image.attrs; token.content = image.content; token.children = image.children;
+  }
+  state.pos += match[0].length;
+  return true;
+});
+// Inert placeholders: only the preview can turn these into image requests.
+md.renderer.rules.image = (tokens, i, _options, env) => {
+  const token = tokens[i];
+  const source = token.attrGet('src') ?? '';
+  const remote = /^https?:\/\//i.test(source);
+  const relative = !/^(?:[a-z][a-z0-9+.-]*:|[\\/])/i.test(source);
+  const url = remote ? source : relative ? env.resolveImage?.(source) : undefined;
+  const alt = md.utils.escapeHtml(token.content);
+  return url ? `<span class="markdown-image" data-image-src="${md.utils.escapeHtml(url)}" data-image-remote="${remote}" data-image-alt="${alt}">${alt}</span>` : alt;
+};
+md.inline.ruler.before('link', 'escaped_file_link', (state, silent) => {
+  const match = /^\[((?:\\.|[^\]\\])*)\]\\\(([^\s]*?)(?:\\\)|\))/.exec(state.src.slice(state.pos, state.posMax));
+  if (!match) return false;
+  const children = standardImages.parseInline(`[${match[1]}](${match[2]})`, {})[0]?.children;
+  if (!children || children[0]?.type !== 'link_open' || children.at(-1)?.type !== 'link_close') return false;
+  if (!silent) for (const child of children) {
+    const token = state.push(child.type, child.tag, child.nesting);
+    token.attrs = child.attrs; token.content = child.content; token.children = child.children;
+  }
+  state.pos += match[0].length;
+  return true;
+});
+md.renderer.rules.link_open = (tokens, i, _options, env) => {
+  const href = tokens[i].attrGet('href') ?? '';
+  if (href && !/^(?:[a-z][a-z0-9+.-]*:|[\\/#])/i.test(href)) {
+    env.links?.push(href);
+    return `<span class="markdown-link" role="link" tabindex="0" data-file-link="${md.utils.escapeHtml(href)}">`;
+  }
+  return '<span class="markdown-link">';
+};
 md.renderer.rules.link_close = () => '</span>';
 
-export function parseDocument(text: string): Block[] {
+export function parseDocument(text: string, resolveImage?: (source: string) => string | undefined): Block[] {
   const tokens = md.parse(text, {});
   const lines = text.match(/[^\r\n]*(?:\r\n|\n|\r|$)/g) ?? [];
   const blocks: Block[] = [];
@@ -31,8 +75,9 @@ export function parseDocument(text: string): Block[] {
   };
   const flush = () => {
     if (!prose.length) return;
-    const html = renderer.renderer.render(prose, renderer.options, {});
-    blocks.push({ id: id('prose:' + html), kind: 'prose', html, ...(nested.length ? { diagrams: nested } : {}) });
+    const links: string[] = [];
+    const html = renderer.renderer.render(prose, renderer.options, { resolveImage, links });
+    blocks.push({ id: id('prose:' + html), kind: 'prose', html, ...(nested.length ? { diagrams: nested } : {}), ...(links.length ? { links } : {}) });
     prose = []; nested = [];
   };
   for (const token of tokens) {

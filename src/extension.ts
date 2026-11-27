@@ -6,6 +6,12 @@ const viewType = 'mermaidBlockPreview.markdown';
 
 export function activate(context: vscode.ExtensionContext) {
   const panels = new Map<string, vscode.WebviewPanel>();
+  const preferenceKey = 'previewAppearance';
+  let preferenceWrites = Promise.resolve();
+  const sendPreferences = (panel: vscode.WebviewPanel) => {
+    const preferences = context.globalState?.get(preferenceKey);
+    if (preferences) void panel.webview.postMessage({ type: 'preferences', ...preferences });
+  };
   context.subscriptions.push(vscode.commands.registerCommand('mermaidBlockPreview.setDefault', async () => {
     try {
       const config = vscode.workspace.getConfiguration('workbench');
@@ -49,7 +55,8 @@ export function activate(context: vscode.ExtensionContext) {
   function setupPreview(doc: vscode.TextDocument, panel: vscode.WebviewPanel, customEditor = false) {
     const key = doc.uri.toString();
     const root = vscode.Uri.joinPath(context.extensionUri, 'dist');
-    panel.webview.options = { enableScripts: true, enableCommandUris: false, localResourceRoots: [root] };
+    const imageRoot = vscode.Uri.joinPath(doc.uri, '..');
+    panel.webview.options = { enableScripts: true, enableCommandUris: false, localResourceRoots: [root, imageRoot] };
     panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'assets', 'icon.png');
     panels.set(key, panel);
     let sourceDoc = doc;
@@ -65,11 +72,34 @@ export function activate(context: vscode.ExtensionContext) {
       void panel.webview.postMessage({ type: 'defaultStatus', active: match?.[1] === viewType });
     };
     const update = () => {
-      blocks = parseDocument(sourceDoc.getText());
+      blocks = parseDocument(sourceDoc.getText(), source => {
+        try {
+          const decoded = decodeURIComponent(source.split(/[?#]/)[0]);
+          if (!decoded || decoded.includes('\\') || decoded.split('/').includes('..')) return undefined;
+          return panel.webview.asWebviewUri(vscode.Uri.joinPath(imageRoot, decoded)).toString();
+        } catch { return undefined; }
+      });
       if (ready) void panel.webview.postMessage({ type: 'document', blocks });
     };
     const listener = panel.webview.onDidReceiveMessage(async message => {
-      if (message?.type === 'ready') { ready = true; updateDefaultStatus(); update(); }
+      if (message?.type === 'openFile' && typeof message.path === 'string' && blocks.some(b => b.kind === 'prose' && b.links?.includes(message.path))) {
+        try {
+          const path = decodeURIComponent(message.path.split(/[?#]/)[0]);
+          if (!path || /^(?:[a-z][a-z0-9+.-]*:|[\\/])/i.test(path) || path.includes('\\')) return;
+          const target = vscode.Uri.joinPath(imageRoot, path);
+          await vscode.workspace.fs.stat(target);
+          await vscode.commands.executeCommand('vscode.open', target);
+        } catch { void vscode.window.showErrorMessage('Unable to open the linked file. Check that it exists and is readable.'); }
+      }
+      if (message?.type === 'ready') { ready = true; sendPreferences(panel); updateDefaultStatus(); update(); }
+      if (message?.type === 'savePreferences' && ['auto', 'dark', 'light'].includes(message.theme) && ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white'].includes(message.color)) {
+        const preferences = { theme: message.theme, color: message.color };
+        preferenceWrites = preferenceWrites.then(async () => {
+          await context.globalState.update(preferenceKey, preferences);
+          for (const preview of panels.values()) sendPreferences(preview);
+        }).catch(() => { void vscode.window.showErrorMessage('Unable to save preview appearance preferences.'); });
+        await preferenceWrites;
+      }
       if (message?.type === 'setDefault') { await vscode.commands.executeCommand('mermaidBlockPreview.setDefault'); updateDefaultStatus(); }
       if (message?.type === 'edit') {
         try {
@@ -124,6 +154,6 @@ export function activate(context: vscode.ExtensionContext) {
     const nonce = randomBytes(24).toString('base64');
     const script = panel.webview.asWebviewUri(vscode.Uri.joinPath(root, 'webview.js'));
     const style = panel.webview.asWebviewUri(vscode.Uri.joinPath(root, 'webview.css'));
-    panel.webview.html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${panel.webview.cspSource} 'unsafe-inline'; img-src blob:; font-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"><link rel="stylesheet" href="${style}"></head><body><main id="document" aria-label="Markdown document preview"></main><script nonce="${nonce}" src="${script}"></script></body></html>`;
+    panel.webview.html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${panel.webview.cspSource} 'unsafe-inline'; img-src blob: ${panel.webview.cspSource} https: http:; font-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"><link rel="stylesheet" href="${style}"></head><body><main id="document" aria-label="Markdown document preview"></main><script nonce="${nonce}" src="${script}"></script></body></html>`;
   }
 }

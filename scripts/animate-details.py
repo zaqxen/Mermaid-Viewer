@@ -18,5 +18,5 @@ colors[0].save(root / 'vertical-colors.gif', save_all=True, append_images=colors
                duration=[2200, 2200, 2200], loop=0, optimize=False, disposal=2)
 with Image.open(root / 'vertical-colors.gif') as animation:
     assert animation.n_frames == 3
-    assert animation.size == (1060, 900)
+    assert animation.size == colors[0].size
 print('Created vertical diagram color preview GIF.')

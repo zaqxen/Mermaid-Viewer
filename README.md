@@ -10,7 +10,7 @@ Preview diagrams alongside your notes and tables, switch themes, and save diagra
 
 ## Vertical diagrams and colors
 
-Read top-to-bottom flows as well as horizontal diagrams. Use **Diagram color** in the preview header to choose **Gray**, **Blue**, **Black**, **Green**, **Red**, **Orange**, or **White**. Your chosen colors also appear in exported PNGs.
+Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, decisions, and custom Mermaid **classDef** styles. Open **⋯ → Diagram color** in the preview toolbar to choose **Gray**, **Blue**, **Black**, **Green**, **Red**, **Orange**, or **White**. Your diagram color and Auto/Dark/Light selection are remembered after closing previews or restarting VS Code. Your chosen colors also appear in exported PNGs and striped tables. Custom classDef colors remain intact.
 
 ![Vertical Mermaid diagram changing from gray to blue to green](assets/details/vertical-colors.gif)
 
@@ -22,7 +22,7 @@ Read top-to-bottom flows as well as horizontal diagrams. Use **Diagram color** i
 - **Download as image:** hover over a diagram and choose **⋯ → Download as image** to save the complete diagram as a transparent PNG.
 - **Copy as Code:** choose **⋯ → Copy as Code** to copy the original Mermaid code, ready to paste and reuse. The surrounding Markdown fences are not included.
 - **Edit Markdown:** click the pencil icon to open the source. The preview updates as you edit.
-- **Set as default preview:** click **Set as Default Markdown Viewer** in the preview header to open Markdown files directly in this viewer. Reopen existing tabs to apply the change.
+- **Set as default preview:** open **⋯ → Set as Default Markdown Viewer** in the preview toolbar to open Markdown files directly in this viewer. Reopen existing tabs to apply the change.
 
 ## Get started
 
@@ -40,4 +40,4 @@ Hover over a diagram to reveal its actions and fullscreen button. Drag to pan, u
 
 Try the [sample Markdown](samples/details.md) or the [vertical diagram sample](samples/vertical.md).
 
-**Preview support:** Markdown text, tables, and Mermaid diagrams. Embedded images appear as alt text, HTML appears as text, and links are displayed without opening them.
+**Preview support:** Markdown text, tables, and Mermaid diagrams. Relative images (including animated GIFs) in the Markdown file’s folder or subfolders load automatically. External HTTP/HTTPS images load only when you click **Load external image** for that image. HTML appears as text, and relative file links open in VS Code when clicked; external links remain text.

@@ -27,12 +27,16 @@ try {
   await expect(page.locator('table tbody tr')).toHaveCount(4);
   const capture = async name => {
     await page.mouse.move(1050, 790);
-    await page.screenshot({ path: `assets/details/${name}.png` });
+    await page.screenshot({ path: `assets/details/${name}.png`, fullPage: name.startsWith('vertical-') });
   };
   await capture('dark');
+  await page.getByRole('button', { name: 'More preview options' }).click();
   await page.getByRole('button', { name: 'Light theme', exact: true }).click();
+  await page.getByRole('button', { name: 'More preview options' }).click();
   await capture('light');
+  await page.getByRole('button', { name: 'More preview options' }).click();
   await page.getByRole('button', { name: 'Dark theme', exact: true }).click();
+  await page.getByRole('button', { name: 'More preview options' }).click();
   const card = page.locator('.diagram-card');
   await card.hover();
   await card.getByRole('button', { name: 'More diagram actions' }).click();
@@ -47,7 +51,9 @@ try {
   await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(await readFile('samples/vertical.md', 'utf8')));
   await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
   for (const color of ['gray', 'blue', 'green']) {
+  await page.getByRole('button', { name: 'More preview options' }).click();
     await page.getByRole('combobox', { name: 'Diagram color' }).selectOption(color);
+  await page.getByRole('button', { name: 'More preview options' }).click();
     await expect(page.locator('.diagram-card svg.flowchart')).toBeVisible();
     await capture('vertical-' + color);
   }

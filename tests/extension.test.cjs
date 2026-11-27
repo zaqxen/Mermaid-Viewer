@@ -32,11 +32,13 @@ test('extension bridge reads unsaved text, copies exact body, preserves editor f
   const localRequire = createRequire(path.resolve('dist/extension.js'));
   const sandbox = { exports, module: { exports }, require: name => name === 'vscode' ? vscode : localRequire(name), setTimeout, clearTimeout, console, Buffer };
   vm.runInNewContext(fs.readFileSync('dist/extension.js', 'utf8'), sandbox);
-  sandbox.module.exports.activate({ subscriptions: [], extensionUri: { path: '/extension' } });
+  const storedPreferences = new Map();
+  const context = { subscriptions: [], extensionUri: { path: '/extension' }, globalState: { get: key => storedPreferences.get(key), update: async (key, value) => storedPreferences.set(key, value) } };
+  sandbox.module.exports.activate(context);
   await command();
   assert.equal(options[2].preserveFocus, true);
   assert.equal(panel.webview.options.enableCommandUris, false);
-  assert.equal(panel.webview.options.localResourceRoots.length, 1);
+  assert.equal(panel.webview.options.localResourceRoots.length, 2);
   assert.match(panel.webview.html, /default-src 'none'/);
   assert.match(panel.webview.html, /connect-src 'none'/);
   await receive({ type: 'ready' });
@@ -54,7 +56,29 @@ test('extension bridge reads unsaved text, copies exact body, preserves editor f
   await receive({ type: 'copy', id: 'untrusted-id', source: 'not copied' });
   assert.equal(clipboard, original.slice('```mermaid\r\n'.length, -'```\r\n'.length));
   await command(); assert.deepEqual(Array.from(shown), [2, true]);
+  const openedFiles = [];
+  vscode.workspace.fs = { stat: async () => ({ type: 1 }) };
+  vscode.commands.executeCommand = async (command, uri) => openedFiles.push([command, uri.path]);
+  text = '[sample](samples/details.md)';
+  change({ document });
+  await new Promise(resolve => setTimeout(resolve, 200));
+  await receive({ type: 'openFile', path: 'samples/details.md' });
+  assert.equal(openedFiles.length, 1);
+  assert.equal(openedFiles[0][0], 'vscode.open');
+  assert.match(openedFiles[0][1], /samples\/details\.md$/);
+  await receive({ type: 'openFile', path: 'command:untrusted' });
+  assert.equal(openedFiles.length, 1);
   dispose(); assert.equal(disposed, 3);
+  for (const theme of ['light', 'dark', 'auto']) {
+    await receive({ type: 'savePreferences', theme, color: 'green' });
+    assert.equal(storedPreferences.get('previewAppearance').theme, theme);
+    sandbox.module.exports.activate(context);
+    await command(); await receive({ type: 'ready' });
+    const restored = messages.filter(m => m.type === 'preferences').at(-1);
+    assert.equal(restored.theme, theme); assert.equal(restored.color, 'green');
+  }
+  await receive({ type: 'savePreferences', theme: 'invalid', color: 'invalid' });
+  assert.equal(storedPreferences.get('previewAppearance').theme, 'auto');
 });
 
 test('Explorer opens the selected file preview first; editing is explicit and failures stay contained', async () => {

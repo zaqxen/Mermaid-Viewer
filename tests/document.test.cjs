@@ -3,6 +3,28 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { parseDocument } = require('../dist/document.cjs');
 
+test('relative file links support normal and escaped syntax while code stays literal', () => {
+  for (const source of ['[sample Markdown](samples/details.md)', String.raw`[sample Markdown]\(samples/details.md)`]) {
+    const block = parseDocument(source)[0];
+    assert.deepEqual(block.links, ['samples/details.md']);
+    assert.match(block.html, /role="link".*data-file-link="samples\/details.md"/);
+    assert.equal(parseDocument('`' + source + '`')[0].links, undefined);
+  }
+  assert.equal(parseDocument('[unsafe](command:workbench.action.closeWindow)')[0].links, undefined);
+});
+
+test('escaped image syntax supports alt text and leaves code untouched', () => {
+  const source = String.raw`![Vertical diagram]\(assets/details/vertical-colors.gif)`;
+  const resolve = src => 'https://local.test/' + src;
+  const html = parseDocument(source, resolve)[0].html;
+  assert.match(html, /data-image-src="https:\/\/local.test\/assets\/details\/vertical-colors.gif"/);
+  assert.match(html, /data-image-alt="Vertical diagram"/);
+  assert.match(parseDocument(source.replace('.gif)', '.gif\\)'), resolve)[0].html, /data-image-src=/);
+  assert.doesNotMatch(parseDocument(String.raw`![x]\(javascript:alert)`, resolve)[0].html, /data-image-src=/);
+  assert.doesNotMatch(parseDocument('`' + source + '`', resolve)[0].html, /data-image-src=/);
+  assert.doesNotMatch(parseDocument('```text\n' + source + '\n```', resolve)[0].html, /data-image-src=/);
+});
+
 test('sample retains ordered prose and all three diagrams', () => {
   const blocks = parseDocument(fs.readFileSync('samples/diagrams.md', 'utf8'));
   assert.equal(blocks.filter(b => b.kind === 'diagram').length, 3);
@@ -37,4 +59,13 @@ test('nested fences retain balanced list and quote structure', () => {
   assert.match(parsed[0].html, /<blockquote>[\s\S]*data-diagram-slot[\s\S]*After[\s\S]*<\/blockquote>/);
   assert.match(parsed[0].html, /<li>[\s\S]*data-diagram-slot[\s\S]*<\/li>/);
   assert.equal(parsed[0].diagrams[0].source, 'flowchart LR\nA-->B\n');
+});
+
+test('images remain inert and only relative paths use the local resolver', () => {
+  const seen = [];
+  const html = parseDocument('![GIF](assets/demo.gif) ![remote](https://example.com/demo.gif) ![blocked](file:///secret.png)', source => { seen.push(source); return 'https://local.test/' + source; })[0].html;
+  assert.deepEqual(seen, ['assets/demo.gif']);
+  assert.match(html, /data-image-remote="false"/);
+  assert.match(html, /data-image-remote="true"/);
+  assert.doesNotMatch(html, /<img|<script|data-image-src="file:/);
 });

@@ -1,5 +1,42 @@
 # Change Log
 
+## 0.1.20
+
+- Remember diagram color and Auto/Dark/Light appearance across closed previews and VS Code restarts using persistent extension storage.
+- Apply appearance changes to other open previews.
+
+## 0.1.19
+
+- Added a matching thick top border to table headers.
+- Reduced diagram action buttons to 24px.
+- Simplified the floating toolbar to Edit and More preview options, with appearance, diagram colors, and default viewer controls in the popup. Removed redundant toolbar and theme-group borders.
+
+## 0.1.18
+
+- Table headers use palette text on the page background with only a thick bottom border; stripes start on the first body row.
+- Open relative file links in VS Code, including escaped-parenthesis syntax, with mouse or keyboard.
+
+## 0.1.17
+
+- Expanded the vertical sample with multiple decisions, retries, delivery paths, returns, and classDef outcome colors.
+- Table headers and alternating rows now follow the selected diagram palette in light and dark mode.
+- Refreshed preview GIFs using the expanded sample.
+
+## 0.1.16
+
+- Support image syntax with escaped parentheses outside code blocks.
+- Show image alt text when an image cannot load.
+
+## 0.1.15
+
+- Render relative Markdown images, including animated GIFs, from the document folder and subfolders.
+- Ask for a click before loading each external HTTP/HTTPS image; show feedback for missing images.
+
+## 0.1.14
+
+- Simplified the Marketplace Details page to focus on user features, including default preview and Copy as Code.
+- Added an animated vertical diagram preview showing color changes.
+
 ## 0.1.13
 
 - Renamed the Marketplace listing, editor, commands and preview to **zaqxen Merkdown — Markdown & Mermaid Preview** to distinguish the extension with its publisher name. Existing extension and command IDs remain compatible.

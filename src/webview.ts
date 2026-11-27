@@ -40,7 +40,10 @@ const palettes = {
 type DiagramColor = keyof typeof palettes;
 const savedColor = vscode.getState?.()?.color;
 let diagramColor: DiagramColor = savedColor && Object.hasOwn(palettes, savedColor) ? savedColor as DiagramColor : 'gray';
-const saveState = () => vscode.setState?.({ theme: themeMode, color: diagramColor });
+const saveState = () => {
+  vscode.setState?.({ theme: themeMode, color: diagramColor });
+  vscode.postMessage({ type: 'savePreferences', theme: themeMode, color: diagramColor });
+};
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const themeButtons = new Map<ThemeMode, HTMLButtonElement>();
 const themeGroup = document.createElement('div'); themeGroup.className = 'theme-options'; themeGroup.setAttribute('role', 'group'); themeGroup.setAttribute('aria-label', 'Preview theme');
@@ -61,7 +64,36 @@ colorPicker.value = diagramColor;
 colorPicker.addEventListener('change', () => { diagramColor = colorPicker.value as DiagramColor; saveState(); applyTheme(); });
 const defaultButton = iconButton('Set as Default Markdown Viewer', 'M4 3h12v18H4zM8 7h4m-4 4h4m3 4 3 3 4-5', () => vscode.postMessage({ type: 'setDefault' }));
 defaultButton.setAttribute('aria-pressed', 'false');
-documentActions.append(themeGroup, colorPicker, defaultButton);
+const previewOptions = document.createElement('div');
+previewOptions.className = 'preview-options'; previewOptions.id = 'preview-options'; previewOptions.hidden = true;
+previewOptions.setAttribute('role', 'dialog'); previewOptions.setAttribute('aria-label', 'Preview options');
+const closePreviewOptions = (restoreFocus = false) => {
+  previewOptions.hidden = true; optionsButton.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) optionsButton.focus({ preventScroll: true });
+};
+const optionsButton = iconButton('More preview options', 'M5 12h.01M12 12h.01M19 12h.01', () => {
+  const opening = previewOptions.hidden;
+  previewOptions.hidden = !opening; optionsButton.setAttribute('aria-expanded', String(opening));
+});
+optionsButton.querySelector('path')?.setAttribute('stroke-linecap', 'round');
+optionsButton.setAttribute('aria-haspopup', 'dialog'); optionsButton.setAttribute('aria-expanded', 'false');
+optionsButton.setAttribute('aria-controls', previewOptions.id);
+const themeLabel = document.createElement('span'); themeLabel.textContent = 'Appearance';
+const colorLabel = document.createElement('label'); colorLabel.textContent = 'Diagram color';
+colorLabel.append(colorPicker);
+previewOptions.append(themeLabel, themeGroup, colorLabel, defaultButton);
+documentActions.append(optionsButton, previewOptions);
+document.addEventListener('pointerdown', event => {
+  if (!documentActions.contains(event.target as Node)) closePreviewOptions();
+});
+documentActions.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !previewOptions.hidden) {
+    event.preventDefault(); event.stopPropagation(); closePreviewOptions(true);
+  }
+});
+documentActions.addEventListener('focusout', event => {
+  if (event.relatedTarget && !documentActions.contains(event.relatedTarget as Node)) closePreviewOptions();
+});
 root.before(documentActions);
 function applyTheme() {
   const lightHost = document.body.classList.contains('vscode-light') || document.body.classList.contains('vscode-high-contrast-light');
@@ -375,6 +407,27 @@ function update(blocks: Block[]) {
       else {
         el = document.createElement('div'); el.className = 'prose';
         el.innerHTML = DOMPurify.sanitize(block.html, { FORBID_TAGS: ['img', 'a', 'script', 'style', 'iframe'] });
+        for (const link of el.querySelectorAll<HTMLElement>('[data-file-link]')) {
+          const open = () => vscode.postMessage({ type: 'openFile', path: link.dataset.fileLink });
+          link.addEventListener('click', open);
+          link.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
+          });
+        }
+        for (const placeholder of el.querySelectorAll<HTMLElement>('.markdown-image')) {
+          const source = placeholder.dataset.imageSrc ?? '';
+          const alt = placeholder.dataset.imageAlt ?? '';
+          const remote = placeholder.dataset.imageRemote === 'true';
+          const load = () => {
+            const img = document.createElement('img'); img.alt = alt; img.referrerPolicy = 'no-referrer';
+            img.addEventListener('error', () => { placeholder.textContent = alt; });
+            img.src = source; placeholder.replaceChildren(img);
+          };
+          if (remote && /^https?:\/\//i.test(source)) {
+            const allow = button(`Load external image: ${alt || source}`, load);
+            allow.title = source; placeholder.replaceChildren(allow);
+          } else if (!remote && /^(?:https?:|vscode-webview:|vscode-resource:)/i.test(source)) load();
+        }
         for (const diagram of block.diagrams ?? []) {
           let child = elements.get(diagram.id);
           if (!child) { child = card(diagram); elements.set(diagram.id, child); }
@@ -392,6 +445,12 @@ function update(blocks: Block[]) {
 }
 window.addEventListener('message', event => {
   const message = event.data;
+  if (message?.type === 'preferences' && ['auto', 'dark', 'light'].includes(message.theme) && Object.hasOwn(palettes, message.color)) {
+    themeMode = message.theme; diagramColor = message.color;
+    colorPicker.value = diagramColor;
+    vscode.setState?.({ theme: themeMode, color: diagramColor });
+    applyTheme();
+  }
   if (message?.type === 'defaultStatus') {
     const active = message.active === true;
     defaultButton.disabled = active;

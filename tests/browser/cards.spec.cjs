@@ -12,7 +12,7 @@ async function setup(page, fontSize = 14) {
     const url = new URL(route.request().url());
     if (url.pathname === '/webview.js') return route.fulfill({ path: path.resolve('dist/webview.js'), contentType: 'application/javascript' });
     if (url.pathname === '/webview.css') return route.fulfill({ path: path.resolve('dist/webview.css'), contentType: 'text/css' });
-    return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-test'; style-src https://preview.test 'unsafe-inline'; connect-src 'none'; img-src blob:; font-src 'none';"><link rel="stylesheet" href="/webview.css"></head><body class="vscode-dark" style="--vscode-font-size:${fontSize}px"><main id="document"></main><script nonce="test" src="/webview.js"></script></body></html>` });
+    return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-test'; style-src https://preview.test 'unsafe-inline'; connect-src 'none'; img-src blob: https: http:; font-src 'none';"><link rel="stylesheet" href="/webview.css"></head><body class="vscode-dark" style="--vscode-font-size:${fontSize}px"><main id="document"></main><script nonce="test" src="/webview.js"></script></body></html>` });
   });
   await page.addInitScript(() => { window.messages = []; window.acquireVsCodeApi = () => ({ postMessage: message => window.messages.push(message), getState: () => window.previewState ?? window.initialThemeState, setState: state => { window.previewState = state; } }); });
   await page.goto('https://preview.test/');
@@ -21,6 +21,10 @@ async function setup(page, fontSize = 14) {
   await expect(page.locator('[data-rendered="true"]')).toHaveCount(2);
   await expect(page.locator('[data-rendered="error"]')).toHaveCount(1);
   await expect(page.locator('.diagram-card').first().locator('.drawing svg')).toContainText('Open Markdown');
+}
+async function openOptions(page) {
+  const toggle = page.getByRole('button', { name: 'More preview options' });
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
 }
 async function menu(card) {
   await card.hover();
@@ -102,6 +106,7 @@ test('keyboard menu, pan, zoom and reset; Edit Markdown stays optional', async (
   await page.keyboard.press('0'); await expect(first.locator('.drawing')).toHaveAttribute('style', /translate\(0px, 0px\) scale\(1\)/);
   await page.getByRole('button', { name: 'Edit Markdown' }).click();
   expect(await page.evaluate(() => window.messages.filter(m => m.type === 'edit'))).toEqual([{ type: 'edit' }]);
+  await openOptions(page);
   await page.getByRole('button', { name: 'Set as Default Markdown Viewer' }).click();
   expect(await page.evaluate(() => window.messages.filter(m => m.type === 'setDefault'))).toEqual([{ type: 'setDefault' }]);
 });
@@ -242,7 +247,9 @@ test('icon controls switch the whole preview and striped tables without rerender
   await page.evaluate(() => { window.originalSvg = document.querySelector('.drawing').shadowRoot.querySelector('svg'); window.scrollTo(0,0); });
   const edit = page.getByRole('button', { name: 'Edit Markdown', exact: true });
   await expect(edit.locator('svg')).toHaveCount(1); expect(await edit.textContent()).toBe('');
+  await openOptions(page);
   await expect(page.getByRole('button', { name: 'Auto theme' })).toHaveAttribute('aria-pressed', 'true');
+  await openOptions(page);
   await page.getByRole('button', { name: 'Light theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -250,19 +257,20 @@ test('icon controls switch the whole preview and striped tables without rerender
   await expect(first.locator('.node > rect').first()).toHaveCSS('fill', 'rgb(229, 231, 235)');
   await expect(page.locator('.diagram-card').nth(1).locator('rect.actor').first()).toHaveCSS('fill', 'rgb(229, 231, 235)');
   await expect(page.locator('tbody tr')).toHaveCount(3);
-  await expect(page.locator('tbody tr').nth(1)).toHaveCSS('background-color', 'rgb(244, 246, 249)');
-  expect(await page.locator('tbody tr').first().evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgb(244, 246, 249)');
+  await expect(page.locator('tbody tr').nth(0)).toHaveCSS('background-color', 'rgb(229, 231, 235)');
+  expect(await page.locator('tbody tr').nth(1).evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgb(229, 231, 235)');
   expect(await page.evaluate(() => window.originalSvg === document.querySelector('.drawing').shadowRoot.querySelector('svg'))).toBe(true);
   expect(await first.locator('.drawing').getAttribute('style')).toBe(transform);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   expect(await page.evaluate(() => window.previewState.theme)).toBe('light');
   await first.locator('.viewport').focus(); await page.keyboard.press('0'); await page.evaluate(() => window.scrollTo(0,0));
   await page.screenshot({ path: 'test-results/light-theme-table.png', fullPage: true });
+  await openOptions(page);
   await page.getByRole('button', { name: 'Dark theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(32, 33, 35)');
   await expect(first.locator('.node > rect').first()).toHaveCSS('fill', 'rgb(69, 71, 75)');
-  await expect(page.locator('tbody tr').nth(1)).toHaveCSS('background-color', 'rgb(41, 43, 48)');
+  await expect(page.locator('tbody tr').nth(0)).toHaveCSS('background-color', 'rgb(69, 71, 75)');
   await page.screenshot({ path: 'test-results/dark-theme-table.png', fullPage: true });
 });
 
@@ -271,9 +279,11 @@ test('Auto follows VS Code and OS theme changes; manual mode stays selected', as
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.evaluate(() => { document.body.className = 'vscode-light'; });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await openOptions(page);
   await page.getByRole('button', { name: 'Dark theme' }).click();
   await page.evaluate(() => { document.body.className = 'vscode-high-contrast-light'; });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await openOptions(page);
   await page.getByRole('button', { name: 'Auto theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.evaluate(() => { document.body.className = ''; });
@@ -284,12 +294,14 @@ test('Auto follows VS Code and OS theme changes; manual mode stays selected', as
 test('saved theme restores and PNG export reflects the selected diagram colors', async ({ page }) => {
   await page.addInitScript(() => { window.initialThemeState = { theme: 'light' }; });
   await setup(page); await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await openOptions(page);
   await expect(page.getByRole('button', { name: 'Light theme' })).toHaveAttribute('aria-pressed', 'true');
   const card = page.locator('.diagram-card').first();
   await menu(card); await card.getByRole('menuitem', { name: 'Download as image' }).click();
   await page.waitForFunction(() => window.messages.filter(m => m.type === 'download').length === 1);
   const lightData = await page.evaluate(() => window.messages.find(m => m.type === 'download').data);
   fs.writeFileSync('test-results/light-diagram.png', Buffer.from(lightData, 'base64'));
+  await openOptions(page);
   await page.getByRole('button', { name: 'Dark theme' }).click();
   await menu(card); await card.getByRole('menuitem', { name: 'Download as image' }).click();
   await page.waitForFunction(() => window.messages.filter(m => m.type === 'download').length === 2);
@@ -305,6 +317,7 @@ test('non-flowchart diagram palettes also follow light and dark themes', async (
   await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
   const fills = () => page.locator('.drawing svg rect').evaluateAll(rects => rects.map(rect => getComputedStyle(rect).fill));
   expect(await fills()).toContain('rgb(69, 71, 75)');
+  await openOptions(page);
   await page.getByRole('button', { name: 'Light theme' }).click();
   expect(await fills()).toContain('rgb(229, 231, 235)');
   expect(await fills()).not.toContain('rgb(69, 71, 75)');
@@ -312,6 +325,7 @@ test('non-flowchart diagram palettes also follow light and dark themes', async (
 
 test('diagram colors default to gray, persist with theme, preserve geometry and export selected colors', async ({ page }) => {
   await setup(page);
+  await openOptions(page);
   const picker = page.getByRole('combobox', { name: 'Diagram color' });
   await expect(picker).toHaveValue('gray');
   const card = page.locator('.diagram-card').first();
@@ -321,10 +335,13 @@ test('diagram colors default to gray, persist with theme, preserve geometry and 
   const dark = ['rgb(69, 71, 75)', 'rgb(14, 40, 62)', 'rgb(16, 17, 19)', 'rgb(18, 59, 44)', 'rgb(73, 30, 37)', 'rgb(73, 44, 20)', 'rgb(255, 255, 255)'];
   const light = ['rgb(229, 231, 235)', 'rgb(232, 242, 255)', 'rgb(21, 23, 26)', 'rgb(227, 245, 233)', 'rgb(255, 232, 235)', 'rgb(255, 240, 221)', 'rgb(255, 255, 255)'];
   for (const [i, color] of ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white'].entries()) {
+  await openOptions(page);
     await page.getByRole('button', { name: 'Dark theme', exact: true }).click();
+  await openOptions(page);
     await picker.selectOption(color);
     await expect(card.locator('.node > rect').first()).toHaveCSS('fill', dark[i]);
     await expect(page.locator('.diagram-card').nth(1).locator('rect.actor').first()).toHaveCSS('fill', dark[i]);
+  await openOptions(page);
     await page.getByRole('button', { name: 'Light theme', exact: true }).click();
     await expect(card.locator('.node > rect').first()).toHaveCSS('fill', light[i]);
     expect(await page.evaluate(() => window.previewState.color)).toBe(color);
@@ -332,6 +349,7 @@ test('diagram colors default to gray, persist with theme, preserve geometry and 
   }
   expect(await page.evaluate(() => window.originalSvg === document.querySelector('.drawing').shadowRoot.querySelector('svg'))).toBe(true);
   expect(await card.locator('.drawing').getAttribute('style')).toBe(transform);
+  await openOptions(page);
   await picker.selectOption('green');
   await menu(card); await card.getByRole('menuitem', { name: 'Download as image' }).click();
   await page.waitForFunction(() => window.messages.some(m => m.type === 'download'));
@@ -351,13 +369,116 @@ test('diagram colors default to gray, persist with theme, preserve geometry and 
 test('saved color restores and default-viewer button reflects live status', async ({ page }) => {
   await page.addInitScript(() => { window.initialThemeState = { theme: 'dark', color: 'orange' }; });
   await setup(page);
+  await openOptions(page);
   await expect(page.getByRole('combobox', { name: 'Diagram color' })).toHaveValue('orange');
+  await openOptions(page);
   const inactive = page.getByRole('button', { name: 'Set as Default Markdown Viewer', exact: true });
   await expect(inactive).toBeEnabled(); await inactive.click();
   expect(await page.evaluate(() => window.messages.at(-1).type)).toBe('setDefault');
   await page.evaluate(() => window.postMessage({ type: 'defaultStatus', active: true }, '*'));
+  await openOptions(page);
   const active = page.getByRole('button', { name: 'Default Markdown Viewer (active)', exact: true });
   await expect(active).toBeDisabled(); await expect(active).toHaveAttribute('aria-pressed', 'true');
   await page.evaluate(() => window.postMessage({ type: 'defaultStatus', active: false }, '*'));
   await expect(inactive).toBeEnabled(); await expect(inactive).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('stored appearance overrides stale tab state and user changes request persistent saves', async ({ page }) => {
+  await setup(page);
+  await page.evaluate(() => window.postMessage({ type: 'preferences', theme: 'light', color: 'red' }, '*'));
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-diagram-color', 'red');
+  await openOptions(page);
+  await expect(page.getByRole('combobox', { name: 'Diagram color' })).toHaveValue('red');
+  await page.getByRole('button', { name: 'Auto theme' }).click();
+  await page.getByRole('combobox', { name: 'Diagram color' }).selectOption('green');
+  expect(await page.evaluate(() => window.messages.filter(m => m.type === 'savePreferences').at(-1))).toEqual({ type: 'savePreferences', theme: 'auto', color: 'green' });
+  await page.evaluate(() => window.postMessage({ type: 'preferences', theme: 'dark', color: 'blue' }, '*'));
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('combobox', { name: 'Diagram color' })).toHaveValue('blue');
+});
+
+test('compact preview toolbar hides settings and dismisses with Escape and outside clicks', async ({ page }) => {
+  await setup(page);
+  const toolbar = page.getByRole('navigation', { name: 'Markdown actions' });
+  await expect(toolbar.getByRole('button')).toHaveCount(2);
+  await expect(toolbar).toHaveCSS('border-top-width', '0px');
+  const toggle = page.getByRole('button', { name: 'More preview options' });
+  await toggle.focus(); await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Preview options' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Auto theme' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await page.locator('.prose').first().click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const card = page.locator('.diagram-card').first();
+  await card.hover();
+  await expect(card.getByRole('button', { name: 'More diagram actions' })).toHaveCSS('width', '24px');
+  await expect(card.getByRole('button', { name: 'Show chart in full screen' })).toHaveCSS('height', '24px');
+});
+
+test('relative file links activate with mouse and keyboard and table header has thick top and bottom borders', async ({ page }) => {
+  await setup(page);
+  const source = String.raw`[sample Markdown]\(samples/details.md)` + '\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |';
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  const link = page.getByRole('link', { name: 'sample Markdown' });
+  await link.click();
+  await link.focus(); await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => window.messages.filter(m => m.type === 'openFile').map(m => m.path))).toEqual(['samples/details.md', 'samples/details.md']);
+  const header = page.locator('th').first();
+  await expect(header).toHaveCSS('border-top-width', '3px');
+  await expect(header).toHaveCSS('border-left-width', '0px');
+  await expect(header).toHaveCSS('border-right-width', '0px');
+  await expect(header).toHaveCSS('border-bottom-width', '3px');
+  await expect(header).toHaveCSS('background-color', 'rgb(32, 33, 35)');
+  await expect(page.locator('tbody tr').first()).toHaveCSS('background-color', 'rgb(69, 71, 75)');
+});
+
+test('complex vertical sample preserves classDef and tables follow every diagram palette', async ({ page }) => {
+  await setup(page);
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(fs.readFileSync('samples/vertical.md', 'utf8')));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  await expect(page.locator('.node')).toHaveCount(22);
+  const outcome = page.locator('.node.success rect').first();
+  await expect(outcome).toHaveCSS('fill', 'rgb(209, 250, 229)');
+  for (const theme of ['Light', 'Dark']) {
+  await openOptions(page);
+    await page.getByRole('button', { name: theme + ' theme', exact: true }).click();
+    for (const color of ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white']) {
+  await openOptions(page);
+      await page.getByRole('combobox', { name: 'Diagram color' }).selectOption(color);
+      const colors = await page.locator('tbody tr').nth(0).evaluate(row => {
+        const node = document.querySelector('.drawing').shadowRoot.querySelector('.node:not(.success):not(.pending):not(.exception) rect');
+        return { row: getComputedStyle(row).backgroundColor, node: getComputedStyle(node).fill, text: getComputedStyle(row).color };
+      });
+      expect(colors.row).toBe(colors.node);
+      expect(colors.text).not.toBe(colors.row);
+      await expect(outcome).toHaveCSS('fill', 'rgb(209, 250, 229)');
+    }
+  }
+});
+
+test('GIF images load locally and external images request consent before fetching', async ({ page }) => {
+  await setup(page);
+  let localRequests = 0, remoteRequests = 0;
+  await page.route('https://images.test/**', route => {
+    if (route.request().url().includes('/local.gif')) localRequests++; else remoteRequests++;
+    return route.fulfill({ path: path.resolve('assets/details/preview.gif'), contentType: 'image/gif' });
+  });
+  const imageBlocks = parseDocument('![Local GIF]\\(assets/demo.gif)\n\n![External GIF](https://images.test/remote.gif)', () => 'https://images.test/local.gif');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), imageBlocks);
+  await expect(page.getByAltText('Local GIF')).toBeVisible();
+  await expect.poll(() => page.getByAltText('Local GIF').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  expect(localRequests).toBe(1);
+  expect(remoteRequests).toBe(0);
+  await expect(page.getByAltText('External GIF')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Load external image: External GIF' }).click();
+  await expect.poll(() => page.getByAltText('External GIF').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  expect(remoteRequests).toBe(1);
+  await page.route('https://images.test/missing.gif', route => route.abort());
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('![Missing](missing.gif)', () => 'https://images.test/missing.gif'));
+  await expect(page.getByText('Missing', { exact: true })).toBeVisible();
 });
