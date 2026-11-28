@@ -595,3 +595,41 @@ test("task checkbox states and Appearance Reload are accessible", async ({ page 
   }
   await page.screenshot({ path: 'artifacts/pie-xy-colours.png', fullPage: true });
 });
+
+test('Ctrl+F highlights prose and diagram text, toggles case and closes cleanly', async ({ page }) => {
+  await setup(page);
+  const source = 'Needle needle NEEDLE [a.b]\n\n~~~mermaid\nflowchart LR\n A[Needle] --> B[Other]\n~~~';
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  await page.keyboard.press('Control+f');
+  const bar = page.getByRole('search', { name: 'Find in preview' });
+  const input = bar.getByRole('textbox');
+  await expect(input).toBeFocused();
+  await input.fill('Needle');
+  await expect(bar.getByRole('status')).toHaveText('1 / 4');
+  await expect(page.locator('.find-hit')).toHaveCount(4);
+  await bar.getByRole('button', { name: 'Match case' }).click();
+  await expect(bar.getByRole('button', { name: 'Match case' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(bar.getByRole('status')).toHaveText('1 / 2');
+  await input.press('Enter');
+  await expect(bar.getByRole('status')).toHaveText('2 / 2');
+  await input.press('Shift+Enter');
+  await expect(bar.getByRole('status')).toHaveText('1 / 2');
+  await page.screenshot({ path: 'artifacts/preview-find.png', fullPage: true });
+  await input.fill('[a.b]');
+  await expect(bar.getByRole('status')).toHaveText('1 / 1');
+  await input.fill('absent');
+  await expect(bar.getByRole('status')).toHaveText('No results');
+  await input.fill('Needle');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('Needle **changed**'));
+  await input.fill('Needle changed');
+  await expect(bar.getByRole('status')).toHaveText('1 / 1');
+  await input.fill('Needle');
+  await input.press('Escape');
+  await expect(bar).toBeHidden();
+  await expect(page.locator('.find-hit')).toHaveCount(0);
+  await page.keyboard.press('Control+f');
+  await expect(input).toHaveValue('Needle');
+  await bar.getByRole('button', { name: 'Close find' }).click();
+  await expect(bar).toBeHidden();
+});

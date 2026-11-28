@@ -1,6 +1,6 @@
 # zaqxen Merkdown — Markdown & Mermaid Preview
 
-Turn your Markdown files into easy-to-read previews with interactive Mermaid diagrams, clear tables, and dark or light themes. Everything renders locally—no account or online service needed.
+Turn your Markdown and Mermaid files into easy-to-read previews with interactive Mermaid diagrams, clear tables, and dark or light themes. Everything renders locally—no account or online service needed.
 
 ## See it in action
 
@@ -21,14 +21,17 @@ Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, de
 | Markdown and Mermaid | Read text, tables, and interactive diagrams together. Open raw `.mmd` and `.mermaid` files without Markdown fences; diagram support depends on the bundled Mermaid renderer. |
 | Appearance | Choose Auto, Dark, or Light in the compact **⋯** menu. |
 | Diagram and table colours | Click Black, Gray, White, Blue, Green, Orange, Red, or Purple swatches in two rows of four for immediate changes. Colours also apply to PNG exports; custom classDef styles remain intact. |
+| Task checkboxes | Read checked and unchecked task markers in lists or standalone lines. Checkboxes are read-only; edit the source to change them. |
+| Pie and XY charts | View pastel pie slices with dark percentage labels. XY bars follow your selected diagram colour while lines stay neutral. |
 | Remembered preferences | Keep your theme, colour, and Mono choices across previews and restarts. |
 | Pan, zoom, and fullscreen | Drag diagrams, use Ctrl+wheel or +/−/0, and expand a chart. Escape leaves fullscreen. |
 | Download as image | Hover over a diagram and choose **⋯ → Download as image** for a complete transparent PNG. |
 | Copy as Code | Copy original Mermaid code without the Markdown fences. |
 | Default / Mono switch | Toggle between the default font and monospace text and tables using SF Mono, Menlo, Monaco, Consolas, Liberation Mono, Courier New, or the available monospace fallback. |
 | Automatic and manual refresh | Refresh automatically when the file changes, including updates saved by another app. Choose **Reload** in Appearance to refresh manually; unsaved editor changes take precedence. |
+| Find in preview | Press **Ctrl+F** (**Cmd+F** on macOS) to highlight matching text, including diagram labels. Toggle **Aa** for case-sensitive search, use Enter / Shift+Enter or the arrows to move between matches, and press Escape or close to dismiss. |
 | Edit Markdown | Open the source with the pencil; the preview updates as you edit. |
-| Default Markdown viewer | Choose **Set as Default Markdown Viewer**. A VS Code confirmation appears after saving, even if Merkdown is already the default. Reopen existing tabs to apply. |
+| Default Markdown viewer | Choose **Set as Default Markdown Viewer** to set Merkdown for Markdown and Mermaid files. A VS Code confirmation appears after saving, even if Merkdown is already the default. Reopen existing tabs to apply. |
 | Images | Load relative images and GIFs automatically; load external images individually on request. |
 | Links | Open relative file links in VS Code and full HTTP/HTTPS links in your external browser. Escaped link syntax is also supported. |
 | Local rendering | Preview locally without an account or online service. |
@@ -57,11 +60,15 @@ flowchart TD
 
 1. Install **Merkdown Preview** from the [official VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=zaqxen.mermaid-block-preview).
 2. Right-click a Markdown, `.mmd`, or `.mermaid` file in Explorer and choose **zaqxen Merkdown — Markdown & Mermaid Preview: Open Preview**.
-3. Or open a Markdown file and press **Ctrl+Shift+V** (**Cmd+Shift+V** on macOS).
+3. Or open a Markdown, `.mmd`, or `.mermaid` file and press **Ctrl+Shift+V** (**Cmd+Shift+V** on macOS).
 
 You can also find **Open Preview** in the Command Palette. The shortcut opens this extension's preview; personal keybindings may override it.
 
 To choose or change your default viewer, right-click a Markdown file and select **Open With… → Configure default editor…**. Select **Merkdown Preview** to use this preview, or **Text Editor** to return to editing by default.
+
+## Find text in the preview
+
+Press **Ctrl+F** (**Cmd+F** on macOS) while the preview is focused. Search prose, tables, and rendered diagram labels without editing the file. Use **Aa** to match case, **Enter** / **Shift+Enter** or the arrow buttons to move between matches, and **Escape** or the close button to dismiss the search.
 
 ## Keep the preview up to date
 

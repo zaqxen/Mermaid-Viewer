@@ -1,5 +1,14 @@
 # Change Log
 
+## 0.1.24
+
+- Add Find in preview with Ctrl+F / Cmd+F, highlighted matches in prose and diagram labels, case-sensitive search, and next/previous navigation.
+- Refresh previews automatically when files change or are recreated on disk, while preserving unsaved editor changes.
+- Add a manual Reload button in Appearance.
+- Render read-only Markdown task markers as unchecked or checked boxes, including standalone markers.
+- Use pastel pie slices with dark percentage labels. Apply the selected XY chart colour to bars and keep lines neutral, including PNG exports.
+- Document automatic and manual refresh and fix the README rendering check to cover every diagram.
+
 ## 0.1.23
 
 - Open raw .mmd and .mermaid files in the preview, including live updates and existing diagram controls.

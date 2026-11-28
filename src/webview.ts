@@ -1,3 +1,4 @@
+import { installFind } from './find';
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
 import type { Block } from './document';
@@ -23,6 +24,7 @@ mermaid.initialize({
   maxTextSize: 50000, maxEdges: 500
 });
 const root = document.getElementById('document')!;
+const refreshFind = installFind(root);
 const documentActions = document.createElement('nav');
 documentActions.className = 'document-actions'; documentActions.setAttribute('aria-label', 'Markdown actions');
 documentActions.append(iconButton('Edit Markdown', 'M15 4l5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14v6z', () => vscode.postMessage({ type: 'edit' })));
@@ -390,14 +392,14 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
         };
         fit(); fitters.set(block.id, fit);
       }
-      el.dataset.rendered = 'true';
+      el.dataset.rendered = 'true'; refreshFind();
       download.disabled = false;
     } catch (error) {
       svgRoot.replaceChildren();
       const message = document.createElement('pre'); message.className = 'error';
       message.textContent = `Unable to render this Mermaid diagram.\n\n${error instanceof Error ? error.message : String(error)}`;
       message.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;color:var(--diagram-error,#ffb4ab);font:13px/1.5 monospace;margin:0;max-height:320px;overflow:auto';
-      message.setAttribute('role', 'alert'); svgRoot.append(message); el.dataset.rendered = 'error';
+      message.setAttribute('role', 'alert'); svgRoot.append(message); el.dataset.rendered = 'error'; refreshFind();
     }
   });
   return el;
@@ -454,6 +456,7 @@ function update(blocks: Block[]) {
     if (el !== cursor) root.insertBefore(el, cursor);
     cursor = el.nextElementSibling;
   }
+  refreshFind();
   if (active?.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
   const anchor = anchors.find(a => elements.has(a.id));
   if (anchor) window.scrollBy(0, elements.get(anchor.id)!.getBoundingClientRect().top - anchor.top);

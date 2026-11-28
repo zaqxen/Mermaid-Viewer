@@ -125,3 +125,7 @@ Manual acceptance in the installed VS Code profile:
 Earlier VSIX versions are preserved. Packaging stages only the explicit extension artifacts; dependencies, browser/profile data and test files are excluded. No publishing or Notepad++ work was performed.
 
 F5 builds and launches via `.vscode/launch.json`. The real-host smoke test is `tests/vscode/run.cjs`; invoke VS Code with `--extensionDevelopmentPath=<this-folder> --extensionTestsPath=<this-folder>/tests/vscode/run.cjs` and isolated user-data/extensions directories. Run browser tests before the host test when retaining its JSON result, because Playwright cleans `test-results` on startup.
+## 0.1.24 release validation - 28 November 2026
+
+- Typecheck and production build passed. All 16 Node tests and 30 Chromium tests passed, including README diagrams, Find in preview, task checkboxes, pie/XY colours, and PNG export regressions.
+- Updated the changelog and Marketplace Details README for the included features. Native installed-profile behavior and Marketplace publishing were not exercised.

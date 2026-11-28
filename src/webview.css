@@ -72,3 +72,12 @@ button:focus-visible, .viewport:focus-visible { outline: 2px solid var(--vscode-
 .font-switch[aria-checked="true"]::after { background:radial-gradient(circle at 21px 9px, var(--control-fg) 6px, transparent 7px), var(--diagram-node-border); }
 
 .task-checkbox { display: inline-block; font-family: "Segoe UI Symbol", "Apple Symbols", sans-serif; font-size: 1.15em; line-height: 1; vertical-align: -0.05em; }
+
+.find-bar { position:fixed; top:8px; right:24px; z-index:2002; display:flex; align-items:center; gap:4px; max-width:calc(100vw - 24px); padding:6px; background:var(--preview-surface); color:var(--preview-fg); border:1px solid var(--preview-border); border-radius:6px; box-shadow:0 3px 12px #0005; }
+.find-bar input { min-width:40px; width:190px; padding:4px 6px; font:inherit; color:var(--preview-fg); background:var(--preview-bg); border:1px solid var(--preview-border); }
+.find-bar button { padding:2px 6px; min-width:26px; }
+.find-bar button[aria-pressed="true"] { outline:1px solid var(--diagram-text); background:var(--control-hover); }
+.find-count { font-size:12px; white-space:nowrap; }
+.find-highlights { position:fixed; inset:0; pointer-events:none; z-index:2001; }
+.find-hit { position:absolute; background:#f5cf4060; outline:1px solid #cc9800; }
+.find-hit.active { background:#ff963060; outline:2px solid #e87900; }
