@@ -29,13 +29,14 @@ type ThemeMode = 'auto' | 'dark' | 'light';
 const savedTheme = vscode.getState?.()?.theme;
 let themeMode: ThemeMode = savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : 'auto';
 const palettes = {
-  gray: ['#45474b', '#85888e', '#eceef1', '#e5e7eb', '#b5bac2', '#374151'],
-  blue: ['#0e283e', '#40515d', '#80c7ff', '#e8f2ff', '#94b4d0', '#174f7d'],
   black: ['#101113', '#777b82', '#f3f4f6', '#15171a', '#555b65', '#ffffff'],
+  gray: ['#45474b', '#85888e', '#eceef1', '#e5e7eb', '#b5bac2', '#374151'],
+  white: ['#ffffff', '#aeb4bd', '#202124', '#ffffff', '#818995', '#202124'],
+  blue: ['#0e283e', '#40515d', '#80c7ff', '#e8f2ff', '#94b4d0', '#174f7d'],
   green: ['#123b2c', '#50866c', '#a7f3c7', '#e3f5e9', '#75a987', '#185c37'],
-  red: ['#491e25', '#a86670', '#ffb8bf', '#ffe8eb', '#c87a87', '#922738'],
   orange: ['#492c14', '#ad8056', '#ffd09a', '#fff0dd', '#ba8a53', '#824500'],
-  white: ['#ffffff', '#aeb4bd', '#202124', '#ffffff', '#818995', '#202124']
+  red: ['#491e25', '#a86670', '#ffb8bf', '#ffe8eb', '#c87a87', '#922738'],
+  purple: ['#352248', '#9471b5', '#e3c5ff', '#f2e8fc', '#ad8bc7', '#63368a']
 } as const;
 type DiagramColor = keyof typeof palettes;
 const savedColor = vscode.getState?.()?.color;
@@ -56,15 +57,19 @@ for (const [mode, path] of [
   const control = iconButton(`${mode[0].toUpperCase() + mode.slice(1)} theme`, path, () => { themeMode = mode; saveState(); applyTheme(); });
   themeButtons.set(mode, control); themeGroup.append(control);
 }
-const colorPicker = document.createElement('select');
-colorPicker.setAttribute('aria-label', 'Diagram color'); colorPicker.title = 'Diagram color';
-for (const color of Object.keys(palettes)) {
-  const option = document.createElement('option'); option.value = color; option.textContent = color[0].toUpperCase() + color.slice(1); colorPicker.append(option);
+const colorPicker = document.createElement('div');
+colorPicker.className = 'color-swatches';
+colorPicker.setAttribute('role', 'group'); colorPicker.setAttribute('aria-label', 'Diagram color');
+const colorButtons = new Map<DiagramColor, HTMLButtonElement>();
+for (const color of Object.keys(palettes) as DiagramColor[]) {
+  const swatch = button('', () => { diagramColor = color; saveState(); applyTheme(); });
+  const label = color[0].toUpperCase() + color.slice(1);
+  swatch.title = label; swatch.setAttribute('aria-label', label);
+  swatch.style.setProperty('--swatch-color', { gray: '#85888e', blue: '#269fff', black: '#101113', green: '#36a669', red: '#df5264', orange: '#ed963c', white: '#ffffff', purple: '#a56ada' }[color]);
+  colorButtons.set(color, swatch); colorPicker.append(swatch);
 }
-colorPicker.value = diagramColor;
-colorPicker.addEventListener('change', () => { diagramColor = colorPicker.value as DiagramColor; saveState(); applyTheme(); });
 const defaultButton = iconButton('Set as Default Markdown Viewer', 'M4 3h12v18H4zM8 7h4m-4 4h4m3 4 3 3 4-5', () => vscode.postMessage({ type: 'setDefault' }));
-defaultButton.setAttribute('aria-pressed', 'false');
+
 const previewOptions = document.createElement('div');
 previewOptions.className = 'preview-options'; previewOptions.id = 'preview-options'; previewOptions.hidden = true;
 previewOptions.setAttribute('role', 'dialog'); previewOptions.setAttribute('aria-label', 'Preview options');
@@ -80,10 +85,11 @@ optionsButton.querySelector('path')?.setAttribute('stroke-linecap', 'round');
 optionsButton.setAttribute('aria-haspopup', 'dialog'); optionsButton.setAttribute('aria-expanded', 'false');
 optionsButton.setAttribute('aria-controls', previewOptions.id);
 const themeLabel = document.createElement('span'); themeLabel.textContent = 'Appearance';
-const colorLabel = document.createElement('label'); colorLabel.textContent = 'Diagram color';
+const colorLabel = document.createElement('div'); colorLabel.className = 'color-options'; colorLabel.textContent = 'Diagram color';
 colorLabel.append(colorPicker);
-const monoButton = button('Mono', () => { mono = !mono; saveState(); applyTheme(); });
-monoButton.title = 'Monospace preview'; monoButton.setAttribute('aria-pressed', String(mono));
+const monoButton = button('Default', () => { mono = !mono; saveState(); applyTheme(); });
+monoButton.className = 'font-switch'; monoButton.title = 'Toggle Default / Mono font';
+monoButton.setAttribute('role', 'switch'); monoButton.setAttribute('aria-label', 'Mono font'); monoButton.setAttribute('aria-checked', String(mono));
 previewOptions.append(themeLabel, themeGroup, colorLabel, monoButton, defaultButton);
 documentActions.append(optionsButton, previewOptions);
 document.addEventListener('pointerdown', event => {
@@ -100,7 +106,9 @@ documentActions.addEventListener('focusout', event => {
 root.before(documentActions);
 function applyTheme() {
   document.documentElement.dataset.mono = String(mono);
-  monoButton.setAttribute('aria-pressed', String(mono));
+  monoButton.setAttribute('aria-checked', String(mono));
+  monoButton.textContent = mono ? 'Mono' : 'Default';
+  for (const [color, control] of colorButtons) control.setAttribute('aria-pressed', String(color === diagramColor));
   const lightHost = document.body.classList.contains('vscode-light') || document.body.classList.contains('vscode-high-contrast-light');
   const darkHost = document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast');
   document.documentElement.dataset.theme = themeMode === 'auto' ? (lightHost ? 'light' : darkHost || systemTheme.matches ? 'dark' : 'light') : themeMode;
@@ -412,8 +420,8 @@ function update(blocks: Block[]) {
       else {
         el = document.createElement('div'); el.className = 'prose';
         el.innerHTML = DOMPurify.sanitize(block.html, { FORBID_TAGS: ['img', 'a', 'script', 'style', 'iframe'] });
-        for (const link of el.querySelectorAll<HTMLElement>('[data-file-link]')) {
-          const open = () => vscode.postMessage({ type: 'openFile', path: link.dataset.fileLink });
+        for (const link of el.querySelectorAll<HTMLElement>('[data-file-link], [data-external-link]')) {
+          const open = () => vscode.postMessage(link.dataset.externalLink ? { type: 'openExternal', url: link.dataset.externalLink } : { type: 'openFile', path: link.dataset.fileLink });
           link.addEventListener('click', open);
           link.addEventListener('keydown', event => {
             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
@@ -452,16 +460,9 @@ window.addEventListener('message', event => {
   const message = event.data;
   if (message?.type === 'preferences' && ['auto', 'dark', 'light'].includes(message.theme) && Object.hasOwn(palettes, message.color)) {
     themeMode = message.theme; diagramColor = message.color; mono = message.mono === true;
-    colorPicker.value = diagramColor;
+
     vscode.setState?.({ theme: themeMode, color: diagramColor, mono });
     applyTheme();
-  }
-  if (message?.type === 'defaultStatus') {
-    const active = message.active === true;
-    defaultButton.disabled = active;
-    defaultButton.setAttribute('aria-pressed', String(active));
-    const label = active ? 'Default Markdown Viewer (active)' : 'Set as Default Markdown Viewer';
-    defaultButton.title = label; defaultButton.setAttribute('aria-label', label);
   }
   if (message?.type === 'document' && Array.isArray(message.blocks)) update(message.blocks);
   if (message?.type === 'copied') {

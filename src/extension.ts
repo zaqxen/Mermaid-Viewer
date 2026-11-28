@@ -12,18 +12,18 @@ export function activate(context: vscode.ExtensionContext) {
     const preferences = context.globalState?.get(preferenceKey);
     if (preferences) void panel.webview.postMessage({ type: 'preferences', ...preferences });
   };
-  context.subscriptions.push(vscode.commands.registerCommand('mermaidBlockPreview.setDefault', async () => {
+  context.subscriptions.push(vscode.commands.registerCommand('mermaidBlockPreview.setDefault', async (resource?: vscode.Uri) => {
     try {
-      const config = vscode.workspace.getConfiguration('workbench');
+      const config = vscode.workspace.getConfiguration('workbench', resource);
       const associations = { ...config.get<Record<string, string>>('editorAssociations', {}) };
-      for (const extension of ['md', 'markdown', 'mdown', 'mkd', 'mkdn']) {
+      for (const extension of ['md', 'markdown', 'mdown', 'mkd', 'mkdn', 'mmd', 'mermaid']) {
         const pattern = '*.' + [...extension].map(letter => `[${letter}${letter.toUpperCase()}]`).join('');
         associations[pattern] = viewType;
         associations['*.' + extension] = viewType;
       }
       const inWorkspace = !!vscode.workspace.workspaceFolders?.length;
       await config.update('editorAssociations', associations, inWorkspace ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global);
-      void vscode.window.showInformationMessage(`zaqxen Merkdown — Markdown & Mermaid Preview is now the default Markdown editor ${inWorkspace ? 'in this workspace' : 'in your user settings'}. Reopen existing files to apply it.`);
+      void vscode.window.showInformationMessage(`Merkdown Preview is set as the default viewer for Markdown and Mermaid files ${inWorkspace ? 'in this workspace' : 'in your user settings'}. Reopen existing files to apply it.`);
     } catch {
       void vscode.window.showErrorMessage('Unable to set the default viewer. Use Open With → Configure default editor on a Markdown file.');
     }
@@ -39,8 +39,8 @@ export function activate(context: vscode.ExtensionContext) {
     } catch {
       void vscode.window.showErrorMessage('Unable to open this Markdown file. Check that the file exists and is readable.'); return;
     }
-    if (!doc || (doc.languageId !== 'markdown' && !/\.(md|markdown|mdown|mkd|mkdn)$/i.test(doc.uri.path))) {
-      void vscode.window.showInformationMessage('Choose a Markdown file, or open one in the text editor first.'); return;
+    if (!doc || (doc.languageId !== 'markdown' && !/\.(md|markdown|mdown|mkd|mkdn|mmd|mermaid)$/i.test(doc.uri.path))) {
+      void vscode.window.showInformationMessage('Choose a Markdown or Mermaid file, or open one in the text editor first.'); return;
     }
     const key = doc.uri.toString();
     const existing = panels.get(key);
@@ -63,14 +63,6 @@ export function activate(context: vscode.ExtensionContext) {
     let blocks: Block[] = [];
     let ready = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const updateDefaultStatus = () => {
-      if (!ready) return;
-      const associations = vscode.workspace.getConfiguration('workbench', sourceDoc.uri).get<Record<string, string>>('editorAssociations', {});
-      const match = Object.entries(associations)
-        .filter(([pattern]) => vscode.languages.match({ pattern }, sourceDoc) > 0)
-        .sort(([a], [b]) => b.length - a.length)[0];
-      void panel.webview.postMessage({ type: 'defaultStatus', active: match?.[1] === viewType });
-    };
     const update = () => {
       blocks = parseDocument(sourceDoc.getText(), source => {
         try {
@@ -78,10 +70,18 @@ export function activate(context: vscode.ExtensionContext) {
           if (!decoded || decoded.includes('\\') || decoded.split('/').includes('..')) return undefined;
           return panel.webview.asWebviewUri(vscode.Uri.joinPath(imageRoot, decoded)).toString();
         } catch { return undefined; }
-      });
+      }, /\.(mmd|mermaid)$/i.test(sourceDoc.uri.path));
       if (ready) void panel.webview.postMessage({ type: 'document', blocks });
     };
     const listener = panel.webview.onDidReceiveMessage(async message => {
+      if (message?.type === 'openExternal' && typeof message.url === 'string' && blocks.some(b => b.kind === 'prose' && b.externalLinks?.includes(message.url))) {
+        try {
+          const url = new URL(message.url);
+          if (!['https:', 'http:'].includes(url.protocol) || !url.hostname) return;
+          const opened = await vscode.env.openExternal(vscode.Uri.parse(url.href));
+          if (!opened) throw new Error('Browser did not open');
+        } catch { void vscode.window.showErrorMessage('Unable to open the external link in your browser.'); }
+      }
       if (message?.type === 'openFile' && typeof message.path === 'string' && blocks.some(b => b.kind === 'prose' && b.links?.includes(message.path))) {
         try {
           const path = decodeURIComponent(message.path.split(/[?#]/)[0]);
@@ -91,8 +91,8 @@ export function activate(context: vscode.ExtensionContext) {
           await vscode.commands.executeCommand('vscode.open', target);
         } catch { void vscode.window.showErrorMessage('Unable to open the linked file. Check that it exists and is readable.'); }
       }
-      if (message?.type === 'ready') { ready = true; sendPreferences(panel); updateDefaultStatus(); update(); }
-      if (message?.type === 'savePreferences' && ['auto', 'dark', 'light'].includes(message.theme) && ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white'].includes(message.color)) {
+      if (message?.type === 'ready') { ready = true; sendPreferences(panel); update(); }
+      if (message?.type === 'savePreferences' && ['auto', 'dark', 'light'].includes(message.theme) && ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white', 'purple'].includes(message.color)) {
         const preferences = { theme: message.theme, color: message.color, mono: message.mono === true };
         preferenceWrites = preferenceWrites.then(async () => {
           await context.globalState.update(preferenceKey, preferences);
@@ -100,7 +100,7 @@ export function activate(context: vscode.ExtensionContext) {
         }).catch(() => { void vscode.window.showErrorMessage('Unable to save preview appearance preferences.'); });
         await preferenceWrites;
       }
-      if (message?.type === 'setDefault') { await vscode.commands.executeCommand('mermaidBlockPreview.setDefault'); updateDefaultStatus(); }
+      if (message?.type === 'setDefault') { await vscode.commands.executeCommand('mermaidBlockPreview.setDefault', sourceDoc.uri); }
       if (message?.type === 'edit') {
         try {
           await vscode.window.showTextDocument(sourceDoc, { viewColumn: panel.viewColumn, preserveFocus: false });
@@ -147,10 +147,7 @@ export function activate(context: vscode.ExtensionContext) {
       sourceDoc = event.document;
       clearTimeout(timer); timer = setTimeout(update, 150);
     });
-    const configuration = vscode.workspace.onDidChangeConfiguration(event => {
-      if (event.affectsConfiguration('workbench.editorAssociations', sourceDoc.uri)) updateDefaultStatus();
-    });
-    panel.onDidDispose(() => { clearTimeout(timer); listener.dispose(); changes.dispose(); configuration.dispose(); if (panels.get(key) === panel) panels.delete(key); });
+    panel.onDidDispose(() => { clearTimeout(timer); listener.dispose(); changes.dispose(); if (panels.get(key) === panel) panels.delete(key); });
     const nonce = randomBytes(24).toString('base64');
     const script = panel.webview.asWebviewUri(vscode.Uri.joinPath(root, 'webview.js'));
     const style = panel.webview.asWebviewUri(vscode.Uri.joinPath(root, 'webview.css'));

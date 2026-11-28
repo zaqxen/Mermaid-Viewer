@@ -27,6 +27,13 @@ async function openOptions(page) {
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
 }
 async function menu(card) {
+  const page = card.page();
+  const options = page.getByRole('dialog', { name: 'Preview options' });
+  if (await options.isVisible()) {
+    await options.getByRole('switch', { name: 'Mono font', exact: true }).focus();
+    await page.keyboard.press('Escape');
+    await expect(options).toBeHidden();
+  }
   await card.hover();
   await card.getByRole('button', { name: 'More diagram actions' }).click();
 }
@@ -326,19 +333,24 @@ test('non-flowchart diagram palettes also follow light and dark themes', async (
 test('diagram colors default to gray, persist with theme, preserve geometry and export selected colors', async ({ page }) => {
   await setup(page);
   await openOptions(page);
-  const picker = page.getByRole('combobox', { name: 'Diagram color' });
-  await expect(picker).toHaveValue('gray');
+  const picker = page.getByRole('group', { name: 'Diagram color' });
+  await expect(picker.getByRole('button')).toHaveCount(8);
+  const positions = await picker.getByRole('button').evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().top));
+  expect(new Set(positions).size).toBe(2);
+  expect(positions.filter(top => top === positions[0])).toHaveLength(4);
+  await expect(page.locator('.preview-options')).toHaveCSS('width', '134px');
+  await expect(picker.getByRole('button', { name: 'Gray', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const card = page.locator('.diagram-card').first();
   await card.locator('.viewport').focus(); await page.keyboard.press('+');
   const transform = await card.locator('.drawing').getAttribute('style');
   await page.evaluate(() => { window.originalSvg = document.querySelector('.drawing').shadowRoot.querySelector('svg'); });
-  const dark = ['rgb(69, 71, 75)', 'rgb(14, 40, 62)', 'rgb(16, 17, 19)', 'rgb(18, 59, 44)', 'rgb(73, 30, 37)', 'rgb(73, 44, 20)', 'rgb(255, 255, 255)'];
-  const light = ['rgb(229, 231, 235)', 'rgb(232, 242, 255)', 'rgb(21, 23, 26)', 'rgb(227, 245, 233)', 'rgb(255, 232, 235)', 'rgb(255, 240, 221)', 'rgb(255, 255, 255)'];
-  for (const [i, color] of ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white'].entries()) {
+  const dark = ['rgb(69, 71, 75)', 'rgb(14, 40, 62)', 'rgb(16, 17, 19)', 'rgb(18, 59, 44)', 'rgb(73, 30, 37)', 'rgb(73, 44, 20)', 'rgb(255, 255, 255)', 'rgb(53, 34, 72)'];
+  const light = ['rgb(229, 231, 235)', 'rgb(232, 242, 255)', 'rgb(21, 23, 26)', 'rgb(227, 245, 233)', 'rgb(255, 232, 235)', 'rgb(255, 240, 221)', 'rgb(255, 255, 255)', 'rgb(242, 232, 252)'];
+  for (const [i, color] of ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white', 'purple'].entries()) {
   await openOptions(page);
     await page.getByRole('button', { name: 'Dark theme', exact: true }).click();
   await openOptions(page);
-    await picker.selectOption(color);
+    await picker.getByRole('button', { name: new RegExp('^' + color + '$', 'i') }).click();
     await expect(card.locator('.node > rect').first()).toHaveCSS('fill', dark[i]);
     await expect(page.locator('.diagram-card').nth(1).locator('rect.actor').first()).toHaveCSS('fill', dark[i]);
   await openOptions(page);
@@ -350,7 +362,7 @@ test('diagram colors default to gray, persist with theme, preserve geometry and 
   expect(await page.evaluate(() => window.originalSvg === document.querySelector('.drawing').shadowRoot.querySelector('svg'))).toBe(true);
   expect(await card.locator('.drawing').getAttribute('style')).toBe(transform);
   await openOptions(page);
-  await picker.selectOption('green');
+  await picker.getByRole('button', { name: new RegExp('^' + 'green' + '$', 'i') }).click();
   await menu(card); await card.getByRole('menuitem', { name: 'Download as image' }).click();
   await page.waitForFunction(() => window.messages.some(m => m.type === 'download'));
   const green = await page.evaluate(() => window.messages.find(m => m.type === 'download').data);
@@ -366,38 +378,38 @@ test('diagram colors default to gray, persist with theme, preserve geometry and 
   expect(hasGreen).toBe(true);
 });
 
-test('saved color restores and default-viewer button reflects live status', async ({ page }) => {
+test('saved color restores and set-default stays a repeatable action without status text', async ({ page }) => {
   await page.addInitScript(() => { window.initialThemeState = { theme: 'dark', color: 'orange' }; });
   await setup(page);
   await openOptions(page);
-  await expect(page.getByRole('combobox', { name: 'Diagram color' })).toHaveValue('orange');
-  await openOptions(page);
-  const inactive = page.getByRole('button', { name: 'Set as Default Markdown Viewer', exact: true });
-  await expect(inactive).toBeEnabled(); await inactive.click();
-  expect(await page.evaluate(() => window.messages.at(-1).type)).toBe('setDefault');
-  await page.evaluate(() => window.postMessage({ type: 'defaultStatus', active: true }, '*'));
-  await openOptions(page);
-  const active = page.getByRole('button', { name: 'Default Markdown Viewer (active)', exact: true });
-  await expect(active).toBeDisabled(); await expect(active).toHaveAttribute('aria-pressed', 'true');
-  await page.evaluate(() => window.postMessage({ type: 'defaultStatus', active: false }, '*'));
-  await expect(inactive).toBeEnabled(); await expect(inactive).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('group', { name: 'Diagram color' }).getByRole('button', { name: 'Orange', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const action = page.getByRole('button', { name: 'Set as Default Markdown Viewer', exact: true });
+  for (let i = 0; i < 2; i++) {
+    await action.click();
+    expect(await page.evaluate(() => window.messages.at(-1).type)).toBe('setDefault');
+    await expect(action).toBeEnabled();
+  }
+  await expect(page.locator('.default-status')).toHaveCount(0);
+  await expect(page.getByText('Not set as default', { exact: true })).toHaveCount(0);
 });
 
 test('Mono changes preview text and persists while table headers never wrap', async ({ page }) => {
   await setup(page);
   await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('A paragraph.\n\n| A long header label | Other |\n| --- | --- |\n| Value | Value |'));
   await openOptions(page);
-  const mono = page.getByRole('button', { name: 'Mono', exact: true });
-  await expect(mono).toHaveAttribute('aria-pressed', 'false');
+  const mono = page.getByRole('switch', { name: 'Mono font', exact: true });
+  await expect(mono).toHaveAttribute('aria-checked', 'false');
+  await expect(mono).toHaveText('Default');
   await mono.click();
-  await expect(mono).toHaveAttribute('aria-pressed', 'true');
+  await expect(mono).toHaveText('Mono');
+  await expect(mono).toHaveAttribute('aria-checked', 'true');
   expect(await page.locator('.prose').evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/monospace|Consolas/);
   expect(await page.evaluate(() => window.messages.filter(m => m.type === 'savePreferences').at(-1).mono)).toBe(true);
   await page.setViewportSize({ width: 340, height: 700 });
   await expect(page.locator('th').first()).toHaveCSS('white-space', 'nowrap');
   await expect(page.locator('th').first()).toHaveCSS('word-break', 'normal');
   await page.evaluate(() => window.postMessage({ type: 'preferences', theme: 'dark', color: 'gray', mono: true }, '*'));
-  await expect(mono).toHaveAttribute('aria-pressed', 'true');
+  await expect(mono).toHaveAttribute('aria-checked', 'true');
   await mono.click();
   await expect(page.locator('html')).toHaveAttribute('data-mono', 'false');
 });
@@ -408,13 +420,13 @@ test('stored appearance overrides stale tab state and user changes request persi
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('html')).toHaveAttribute('data-diagram-color', 'red');
   await openOptions(page);
-  await expect(page.getByRole('combobox', { name: 'Diagram color' })).toHaveValue('red');
+  await expect(page.getByRole('group', { name: 'Diagram color' }).getByRole('button', { name: 'Red', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Auto theme' }).click();
-  await page.getByRole('combobox', { name: 'Diagram color' }).selectOption('green');
+  await page.getByRole('group', { name: 'Diagram color' }).getByRole('button', { name: new RegExp('^' + 'green' + '$', 'i') }).click();
   expect(await page.evaluate(() => window.messages.filter(m => m.type === 'savePreferences').at(-1))).toEqual({ type: 'savePreferences', theme: 'auto', color: 'green', mono: false });
   await page.evaluate(() => window.postMessage({ type: 'preferences', theme: 'dark', color: 'blue' }, '*'));
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByRole('combobox', { name: 'Diagram color' })).toHaveValue('blue');
+  await expect(page.getByRole('group', { name: 'Diagram color' }).getByRole('button', { name: 'Blue', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('compact preview toolbar hides settings and dismisses with Escape and outside clicks', async ({ page }) => {
@@ -466,9 +478,9 @@ test('complex vertical sample preserves classDef and tables follow every diagram
   for (const theme of ['Light', 'Dark']) {
   await openOptions(page);
     await page.getByRole('button', { name: theme + ' theme', exact: true }).click();
-    for (const color of ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white']) {
+    for (const color of ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white', 'purple']) {
   await openOptions(page);
-      await page.getByRole('combobox', { name: 'Diagram color' }).selectOption(color);
+      await page.getByRole('group', { name: 'Diagram color' }).getByRole('button', { name: new RegExp('^' + color + '$', 'i') }).click();
       const colors = await page.locator('tbody tr').nth(0).evaluate(row => {
         const node = document.querySelector('.drawing').shadowRoot.querySelector('.node:not(.success):not(.pending):not(.exception) rect');
         return { row: getComputedStyle(row).backgroundColor, node: getComputedStyle(node).fill, text: getComputedStyle(row).color };
@@ -500,4 +512,38 @@ test('GIF images load locally and external images request consent before fetchin
   await page.route('https://images.test/missing.gif', route => route.abort());
   await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('![Missing](missing.gif)', () => 'https://images.test/missing.gif'));
   await expect(page.getByText('Missing', { exact: true })).toBeVisible();
+});
+
+test('README edit and appearance flowchart renders', async ({ page }) => {
+  await setup(page);
+  const readme = fs.readFileSync('README.md', 'utf8');
+  expect(readme.indexOf('flowchart TD')).toBeGreaterThan(readme.indexOf('## Features at a glance'));
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(readme));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  await expect(page.locator('[data-rendered="error"]')).toHaveCount(0);
+});
+
+test('web links activate externally and relative links internally without navigating the preview', async ({ page }) => {
+  await setup(page);
+  const url = 'https://marketplace.visualstudio.com/items?itemName=zaqxen.mermaid-block-preview';
+  const source = String.raw`[official VS Code Marketplace]\(https\://marketplace.visualstudio.com/items?itemName=zaqxen.mermaid-block-preview).` + '\n\n[Local](samples/details.md)';
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  const external = page.getByRole('link', { name: 'official VS Code Marketplace' });
+  await external.click();
+  expect(await page.evaluate(() => window.messages.at(-1))).toEqual({ type: 'openExternal', url });
+  await external.focus(); await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => window.messages.at(-1))).toEqual({ type: 'openExternal', url });
+  await page.getByRole('link', { name: 'Local', exact: true }).click();
+  expect(await page.evaluate(() => window.messages.at(-1))).toEqual({ type: 'openFile', path: 'samples/details.md' });
+  expect(page.url()).toBe('https://preview.test/');
+});
+
+test('raw Mermaid file blocks render with existing diagram controls', async ({ page }) => {
+  await setup(page);
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('flowchart TD\nRawStart --> RawEnd\n', undefined, true));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  await expect(page.locator('.drawing svg')).toContainText('RawStart');
+  await menu(page.locator('.diagram-card'));
+  await page.getByRole('menuitem', { name: 'Copy as Code' }).click();
+  expect(await page.evaluate(() => window.messages.at(-1).type)).toBe('copy');
 });

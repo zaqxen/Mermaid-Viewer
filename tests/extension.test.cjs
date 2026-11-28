@@ -26,7 +26,7 @@ test('extension bridge reads unsaved text, copies exact body, preserves editor f
     ViewColumn: { Beside: 2 }, env: { clipboard: { writeText: async value => { clipboard = value; } } },
     window: { registerCustomEditorProvider: () => subscription(), activeTextEditor: { document }, showInformationMessage: () => {},
       createWebviewPanel: (...args) => { options = args; return panel; } },
-    workspace: { getConfiguration: () => ({ get: () => ({}) }), onDidChangeConfiguration: cb => { configurationChanged = cb; return subscription(); }, onDidChangeTextDocument: cb => { change = cb; return subscription(); } }
+    workspace: { getConfiguration: () => ({ inspect: () => undefined, get: () => ({}) }), onDidChangeConfiguration: cb => { configurationChanged = cb; return subscription(); }, onDidChangeTextDocument: cb => { change = cb; return subscription(); } }
   };
   const exports = {};
   const localRequire = createRequire(path.resolve('dist/extension.js'));
@@ -68,7 +68,7 @@ test('extension bridge reads unsaved text, copies exact body, preserves editor f
   assert.match(openedFiles[0][1], /samples\/details\.md$/);
   await receive({ type: 'openFile', path: 'command:untrusted' });
   assert.equal(openedFiles.length, 1);
-  dispose(); assert.equal(disposed, 3);
+  dispose(); assert.equal(disposed, 2);
   for (const theme of ['light', 'dark', 'auto']) {
     await receive({ type: 'savePreferences', theme, color: 'green', mono: true });
     assert.equal(storedPreferences.get('previewAppearance').theme, theme);
@@ -113,7 +113,7 @@ test('Explorer opens the selected file preview first; editing is explicit and fa
       showTextDocument: async (...args) => { openedEditor = args; }
     },
     workspace: {
-      getConfiguration: () => ({ get: () => ({}) }),
+      getConfiguration: () => ({ inspect: () => undefined, get: () => ({}) }),
       fs: { writeFile: async (uri, bytes) => { savedUri = uri; savedBytes = bytes; } },
       openTextDocument: async uri => { reads++; if (uri !== selectedUri) throw new Error('unreadable'); return selected; },
       onDidChangeConfiguration: () => ({ dispose() {} }), onDidChangeTextDocument: () => ({ dispose() {} })
@@ -160,7 +160,7 @@ test('Explorer opens the selected file preview first; editing is explicit and fa
   assert.equal(creates, 1);
   assert.match(errors.at(-1), /Unable to open/);
   const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.equal(manifest.displayName, 'zaqxen Merkdown — Markdown & Mermaid Preview');
+  assert.equal(manifest.displayName, 'Merkdown Preview');
   assert.equal(manifest.icon, 'assets/icon.png');
   assert.equal(manifest.contributes.commands[0].title, 'zaqxen Merkdown — Markdown & Mermaid Preview: Open Preview');
   const icon = fs.readFileSync(manifest.icon);
@@ -173,15 +173,17 @@ test('Explorer opens the selected file preview first; editing is explicit and fa
 
 test('default viewer action preserves other associations and custom editor reads live source', async () => {
   const commands = new Map(), messages = [], notices = [];
-  let associations = {}, configurationChanged;
+  let associations = {}, configurationChanged, inspected;
   let provider, receive, change, updated, folders, opened, failOpen = false, fail = false;
-  const source = { uri: { path: '/a.md', toString: () => 'file:///a.md' }, getText: () => '```mermaid\nA-->B\n```' };
+  const source = { uri: { path: '/D:/Projects/Notes/a.md', toString: () => 'file:///D:/Projects/Notes/a.md' }, getText: () => '```mermaid\nA-->B\n```' };
   const subscription = () => ({ dispose() {} });
   const panel = { viewColumn: 3, webview: { asWebviewUri: () => 'local', cspSource: 'local',
     onDidReceiveMessage: cb => { receive = cb; return subscription(); },
     postMessage: async value => messages.push(value) }, onDidDispose() {} };
   const vscode = {
-    languages: { match: ({ pattern }) => pattern.includes('md') || pattern.includes('[mM]') ? 1 : 0 },
+    languages: { match: ({ pattern }) => {
+      throw new Error('Editor associations must use direct glob matching, not language selectors');
+    } },
     ConfigurationTarget: { Global: 1, Workspace: 2 },
     Uri: { joinPath: () => ({ path: '/dist' }) },
     commands: { registerCommand: (name, cb) => { commands.set(name, cb); return subscription(); },
@@ -194,6 +196,7 @@ test('default viewer action preserves other associations and custom editor reads
       } },
     workspace: { get workspaceFolders() { return folders; },
       getConfiguration: section => { assert.equal(section, 'workbench'); return {
+        inspect: () => inspected,
         get: () => ({ '*.csv': 'other.csv', '*.md': 'other.markdown', ...associations }),
         update: async (...args) => { if (fail) throw new Error('read only'); updated = args; }
       }; }, onDidChangeConfiguration: cb => { configurationChanged = cb; return subscription(); }, onDidChangeTextDocument: cb => { change = cb; return subscription(); } }
@@ -205,20 +208,21 @@ test('default viewer action preserves other associations and custom editor reads
   await commands.get('mermaidBlockPreview.setDefault')();
   assert.equal(updated[0], 'editorAssociations'); assert.equal(updated[2], 1);
   assert.equal(updated[1]['*.csv'], 'other.csv');
+  assert.match(notices.at(-1), /is set as the default viewer for Markdown and Mermaid files/);
   assert.equal(updated[1]['*.md'], 'mermaidBlockPreview.markdown');
   assert.equal(updated[1]['*.[mM][dD]'], 'mermaidBlockPreview.markdown');
   folders = [{}]; await commands.get('mermaidBlockPreview.setDefault')(); assert.equal(updated[2], 2);
+  associations = { ...updated[1] };
+  await commands.get('mermaidBlockPreview.setDefault')();
+  assert.match(notices.at(-1), /is set as the default viewer for Markdown and Mermaid files/);
+  assert.equal(updated[1]['*.md'], 'mermaidBlockPreview.markdown');
+  assert.equal(updated[1]['*.[mM][dD]'], 'mermaidBlockPreview.markdown');
+  assert.equal(updated[1]['*.csv'], 'other.csv');
+  associations = {};
   fail = true; await commands.get('mermaidBlockPreview.setDefault')(); assert.match(notices.at(-1), /Unable to set/);
   provider.resolveCustomTextEditor(source, panel);
   await receive({ type: 'ready' }); assert.equal(messages.at(-1).blocks[0].source, 'A-->B\n');
-  assert.equal(messages.find(m => m.type === 'defaultStatus').active, false);
-  associations = { '*.md': 'mermaidBlockPreview.markdown' };
-  configurationChanged({ affectsConfiguration: () => true });
-  assert.equal(messages.at(-1).active, true);
-  associations['**/a.md'] = 'default';
-  configurationChanged({ affectsConfiguration: () => true });
-  assert.equal(messages.at(-1).active, false);
-  associations = {};
+  assert.equal(messages.some(m => m.type === 'defaultStatus'), false);
   source.getText = () => 'Changed without saving'; change({ document: source });
   await new Promise(resolve => setTimeout(resolve, 200));
   assert.match(messages.at(-1).blocks[0].html, /Changed without saving/);
@@ -233,10 +237,50 @@ test('default viewer action preserves other associations and custom editor reads
   assert.match(notices.at(-1), /cannot open editor/);
   const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   const editor = manifest.contributes.customEditors[0];
-  assert.equal(editor.viewType, 'mermaidBlockPreview.markdown'); assert.equal(editor.priority, 'option');
-  assert.equal(editor.selector.length, 5);
+  assert.equal(editor.displayName, 'Merkdown Preview'); assert.equal(editor.viewType, 'mermaidBlockPreview.markdown'); assert.equal(editor.priority, 'option');
+  assert.equal(editor.selector.length, 7);
   const shortcut = manifest.contributes.keybindings.find(binding => binding.key === 'ctrl+shift+v');
   assert.equal(shortcut.command, 'mermaidBlockPreview.open');
   assert.equal(shortcut.mac, 'cmd+shift+v');
-  assert.match(shortcut.when, /editorLangId == markdown.*editorTextFocus/);
+  assert.match(shortcut.when, /editorLangId == markdown.*mmd\|mermaid.*editorTextFocus/);
+});
+
+test('host routes only document web links externally and raw Mermaid documents retain source on live updates', async () => {
+  let provider, receive, changed;
+  let text = '[Web](https://example.com/path?q=1) [Local](notes.md)';
+  const doc = { uri: { path: '/notes.md', toString: () => 'file:///notes.md' }, getText: () => text };
+  const messages = [], external = [], internal = [];
+  const subscription = () => ({ dispose() {} });
+  const panel = { webview: { cspSource: 'local', asWebviewUri: () => 'local', onDidReceiveMessage: cb => { receive = cb; return subscription(); }, postMessage: m => messages.push(m) }, onDidDispose() {} };
+  const vscode = {
+    Uri: { parse: url => ({ toString: () => url }), joinPath: (base, ...parts) => ({ path: base.path + '/' + parts.join('/') }) },
+    commands: { registerCommand: subscription, executeCommand: (...args) => internal.push(args) },
+    env: { openExternal: async uri => { external.push(uri.toString()); return true; } },
+    window: { registerCustomEditorProvider: (_, p) => { provider = p; return subscription(); }, showErrorMessage: m => { throw Error(m); } },
+    workspace: { fs: { stat: async () => ({}) }, onDidChangeTextDocument: cb => { changed = cb; return subscription(); } }
+  };
+  const localRequire = createRequire(path.resolve('dist/extension.js'));
+  const sandbox = { module: { exports: {} }, require: name => name === 'vscode' ? vscode : localRequire(name), setTimeout, clearTimeout, Buffer, URL };
+  vm.runInNewContext(fs.readFileSync('dist/extension.js', 'utf8'), sandbox);
+  sandbox.module.exports.activate({ subscriptions: [], extensionUri: { path: '/extension' } });
+  provider.resolveCustomTextEditor(doc, panel);
+  await receive({ type: 'ready' });
+  await receive({ type: 'openExternal', url: 'https://example.com/path?q=1' });
+  await receive({ type: 'openExternal', url: 'https://unlisted.test/' });
+  await receive({ type: 'openExternal', url: 'command:unsafe' });
+  assert.deepEqual(external, ['https://example.com/path?q=1']);
+  await receive({ type: 'openFile', path: 'notes.md' });
+  assert.equal(internal.at(-1)[0], 'vscode.open');
+  for (const extension of ['mmd', 'MERMAID']) {
+    doc.uri.path = '/diagram.' + extension;
+    text = 'flowchart TD\r\n A --> B\r\n';
+    provider.resolveCustomTextEditor(doc, panel);
+    await receive({ type: 'ready' });
+    assert.equal(messages.at(-1).blocks[0].kind, 'diagram');
+    assert.equal(messages.at(-1).blocks[0].source, text);
+    text = 'flowchart TD\n A --> Changed\n';
+    changed({ document: doc });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.equal(messages.at(-1).blocks[0].source, text);
+  }
 });

@@ -1,9 +1,12 @@
 {
   "name": "mermaid-block-preview",
-  "displayName": "zaqxen Merkdown — Markdown & Mermaid Preview",
+  "displayName": "Merkdown Preview",
   "description": "Read-only Markdown preview with compact Mermaid diagrams, hover actions and PNG export.",
-  "version": "0.1.21",
-  "repository": { "type": "git", "url": "https://github.com/zaqxen/Mermaid-Viewer.git" },
+  "version": "0.1.23",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zaqxen/Mermaid-Viewer.git"
+  },
   "icon": "assets/icon.png",
   "publisher": "zaqxen",
   "license": "MIT",
@@ -33,20 +36,20 @@
       "explorer/context": [
         {
           "command": "mermaidBlockPreview.open",
-          "when": "!explorerResourceIsFolder && resourceExtname =~ /\\.(md|markdown|mdown|mkd|mkdn)$/i",
+          "when": "!explorerResourceIsFolder && resourceExtname =~ /\\.(md|markdown|mdown|mkd|mkdn|mmd|mermaid)$/i",
           "group": "navigation@20"
         }
       ],
       "commandPalette": [
         {
           "command": "mermaidBlockPreview.open",
-          "when": "editorLangId == markdown"
+          "when": "editorLangId == markdown || resourceExtname =~ /\\.(mmd|mermaid)$/i"
         }
       ],
       "editor/title": [
         {
           "command": "mermaidBlockPreview.open",
-          "when": "editorLangId == markdown",
+          "when": "editorLangId == markdown || resourceExtname =~ /\\.(mmd|mermaid)$/i",
           "group": "navigation"
         }
       ]
@@ -54,7 +57,7 @@
     "customEditors": [
       {
         "viewType": "mermaidBlockPreview.markdown",
-        "displayName": "zaqxen Merkdown — Markdown & Mermaid Preview",
+        "displayName": "Merkdown Preview",
         "selector": [
           {
             "filenamePattern": "*.[mM][dD]"
@@ -70,6 +73,12 @@
           },
           {
             "filenamePattern": "*.[mM][kK][dD][nN]"
+          },
+          {
+            "filenamePattern": "*.[mM][mM][dD]"
+          },
+          {
+            "filenamePattern": "*.[mM][eE][rR][mM][aA][iI][dD]"
           }
         ],
         "priority": "option"
@@ -80,7 +89,7 @@
         "command": "mermaidBlockPreview.open",
         "key": "ctrl+shift+v",
         "mac": "cmd+shift+v",
-        "when": "editorLangId == markdown && editorTextFocus"
+        "when": "(editorLangId == markdown || resourceExtname =~ /\\.(mmd|mermaid)$/i) && editorTextFocus"
       }
     ]
   },

@@ -1,3 +1,45 @@
+## 0.1.23 — Mermaid files and external web links
+
+- Added .mmd/.mermaid custom-editor selectors, Explorer/editor actions, shortcut eligibility and optional default associations. Raw contents become a single Mermaid diagram, preserving exact source for copying and live updates. Rendering remains limited to the bundled Mermaid implementation.
+- Normal and escaped HTTP/HTTPS Markdown links are keyboard/mouse accessible and routed through vscode.env.openExternal; relative file links retain vscode.open routing. Host checks require web URLs to belong to the currently rendered document and reject other schemes/unlisted requests.
+- Typecheck, build, all 15 Node tests and all 27 Chromium tests passed (39.5s). Checks cover the exact escaped Marketplace URL, inert code/unsafe schemes, separate internal/external actions, raw Mermaid rendering and live updates for both file extensions. Native system-browser launch and installed Explorer actions remain unverified; bridge APIs are mocked in Node tests. No installation or publishing performed.
+
+## 0.1.22 — repeatable default action and short names
+
+- Removed the default-status display, detector and settings listener. Every Set as Default click writes Merkdown associations and shows confirmation after a successful save, including repeat clicks; failure still shows an error.
+- Both extension displayName and custom-editor displayName are Merkdown Preview. VS Code owns the picker layout and may append provider detail, now also short. Local version advanced to 0.1.22 to refresh installed name metadata on the next installation.
+- Build, typecheck, all 12 Node tests and all 25 Chromium tests passed (33.9s). Regression checks cover repeated set-default requests, success notices when already configured, no default status text, and README flowchart rendering. No installation or publishing was performed.
+
+## Resolver scope alignment and short editor label — 28 November 2026
+
+- Aligned association reads with the installed VS Code resolver: inspect unscoped default/user/workspace values and merge with workspace precedence. Resource/folder-specific effective values are excluded, as in VS Code getAllUserAssociationsForSetting. Both status and set/reset use this read. Regression covers conflicting folder values versus workspace selection.
+- Changed the custom editor displayName to Merkdown Preview; Marketplace branding is unchanged. VS Code controls any extension-provider detail appended to its picker entries.
+- Build, typecheck and all 12 Node tests passed. Installed-window status remains unverified; this change must not be described as a confirmed native fix.
+
+## Direct default association matching — 28 November 2026
+
+- Replaced language-selector matching with bundled minimatch, using filename-only or normalized full-path candidates and case-insensitive matching. Status and reset share this detector. The earlier language-selector normalization did not resolve the reported installed behavior.
+- Regression cases exercise real glob matching for nested Windows URI paths, `*.md`, `*.[mM][dD]`, uppercase `TESTING.MD`, and a path-specific override. The test now rejects any use of the old language-selector matcher. Build, typecheck and all 12 Node tests passed. Native installed behavior still needs verification after reinstall/reload; no settings or installation changes were made.
+
+## Default viewer detection — 28 November 2026
+
+- Normalized filename-only editor association patterns to match nested document paths with the language-selector API. Status reporting and the set/reset command share the same detector. Existing workspace settings were read and confirmed to select Merkdown; they were not changed.
+- Build, typecheck, all 12 Node tests and diff whitespace checks passed. The regression mock now rejects unnormalized filename-only patterns.
+- Native host verification could not run: VS Code exited with an installation sandbox ACL error. Automatic approval review rejected the optional no-sandbox retry; no permissions were changed and no bypass was used. Native installed-profile behavior remains unverified.
+
+## Compact Appearance and README flow — 28 November 2026
+
+- Added the README edit/appearance Mermaid flowchart; the actual browser renderer passes its rendering check.
+- Appearance is 134px wide with eight colours in two rows of four, including purple. Browser checks verify the layout, all eight palettes in dark/light diagrams and tables, saved choices, and PNG export.
+- Default/Mono is an accessible switch with checked state and the requested font stack. Default-viewer status distinguishes set, reset to built-in preview, and cleared; confirmation notifications are covered by Node tests.
+- Typecheck, build and all 12 Node tests passed. All 24 existing browser cases passed (34.4s); after final status changes, the three directly affected status/font/README cases passed (7.3s). No installation or publishing was performed.
+
+# Appearance changes — 28 November 2026
+
+- TypeScript checking, production build, all 12 Node tests, and diff whitespace checks passed. The default-viewer regression verifies switching back to `vscode.markdown.preview.editor` while preserving unrelated associations; this editor ID was verified in the installed VS Code manifest.
+- A focused real Chromium check passed: 168px appearance menu, all seven clickable colour swatches immediately changing diagram nodes and table rows, selected-state updates, the requested Mono font stack, and the enabled reset button message.
+- Follow-up: all 24 Playwright browser tests passed (36.4s), including both PNG colour-export regressions. The diagram-menu test helper now dismisses an open Appearance dialog with keyboard Escape and verifies it is hidden before clicking the diagram controls. The earlier failures came from the open dialog intercepting clicks. Native installed-profile default switching remains unverified. No installation, packaging, publishing, or settings changes were performed.
+
 # Verification — 27 November 2026
 
 Version 0.1.12:

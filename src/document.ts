@@ -2,7 +2,7 @@ import MarkdownIt from 'markdown-it';
 import { createHash } from 'node:crypto';
 
 export type Diagram = { id: string; kind: 'diagram'; source: string; renderSource: string };
-export type Block = { id: string; kind: 'prose'; html: string; diagrams?: Diagram[]; links?: string[] } | Diagram;
+export type Block = { id: string; kind: 'prose'; html: string; diagrams?: Diagram[]; links?: string[]; externalLinks?: string[] } | Diagram;
 const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
 const standardImages = new MarkdownIt({ html: false });
 // Accept pasted image syntax with an escaped opening parenthesis. Keep this
@@ -45,6 +45,10 @@ md.inline.ruler.before('link', 'escaped_file_link', (state, silent) => {
 });
 md.renderer.rules.link_open = (tokens, i, _options, env) => {
   const href = tokens[i].attrGet('href') ?? '';
+  if (/^https?:\/\//i.test(href)) {
+    env.externalLinks?.push(href);
+    return `<span class="markdown-link" role="link" tabindex="0" data-external-link="${md.utils.escapeHtml(href)}">`;
+  }
   if (href && !/^(?:[a-z][a-z0-9+.-]*:|[\\/#])/i.test(href)) {
     env.links?.push(href);
     return `<span class="markdown-link" role="link" tabindex="0" data-file-link="${md.utils.escapeHtml(href)}">`;
@@ -53,7 +57,10 @@ md.renderer.rules.link_open = (tokens, i, _options, env) => {
 };
 md.renderer.rules.link_close = () => '</span>';
 
-export function parseDocument(text: string, resolveImage?: (source: string) => string | undefined): Block[] {
+export function parseDocument(text: string, resolveImage?: (source: string) => string | undefined, mermaidFile = false): Block[] {
+  if (mermaidFile) {
+    return [{ id: createHash("sha256").update("mermaid:" + text).digest("hex"), kind: "diagram", source: text, renderSource: text }];
+  }
   const tokens = md.parse(text, {});
   const lines = text.match(/[^\r\n]*(?:\r\n|\n|\r|$)/g) ?? [];
   const blocks: Block[] = [];
@@ -76,8 +83,9 @@ export function parseDocument(text: string, resolveImage?: (source: string) => s
   const flush = () => {
     if (!prose.length) return;
     const links: string[] = [];
-    const html = renderer.renderer.render(prose, renderer.options, { resolveImage, links });
-    blocks.push({ id: id('prose:' + html), kind: 'prose', html, ...(nested.length ? { diagrams: nested } : {}), ...(links.length ? { links } : {}) });
+    const externalLinks: string[] = [];
+    const html = renderer.renderer.render(prose, renderer.options, { resolveImage, links, externalLinks });
+    blocks.push({ id: id('prose:' + html), kind: 'prose', html, ...(nested.length ? { diagrams: nested } : {}), ...(links.length ? { links } : {}), ...(externalLinks.length ? { externalLinks } : {}) });
     prose = []; nested = [];
   };
   for (const token of tokens) {

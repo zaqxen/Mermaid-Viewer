@@ -10,6 +10,10 @@
 		"*.[mM][kK][dD]": "mermaidBlockPreview.markdown",
 		"*.mkd": "mermaidBlockPreview.markdown",
 		"*.[mM][kK][dD][nN]": "mermaidBlockPreview.markdown",
-		"*.mkdn": "mermaidBlockPreview.markdown"
+		"*.mkdn": "mermaidBlockPreview.markdown",
+		"*.[mM][mM][dD]": "mermaidBlockPreview.markdown",
+		"*.mmd": "mermaidBlockPreview.markdown",
+		"*.[mM][eE][rR][mM][aA][iI][dD]": "mermaidBlockPreview.markdown",
+		"*.mermaid": "mermaidBlockPreview.markdown"
 	}
 }

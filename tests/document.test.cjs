@@ -69,3 +69,26 @@ test('images remain inert and only relative paths use the local resolver', () =>
   assert.match(html, /data-image-remote="true"/);
   assert.doesNotMatch(html, /<img|<script|data-image-src="file:/);
 });
+
+test('raw Mermaid files preserve exact source without Markdown fences', () => {
+  const source = '%% comment\r\nflowchart TD\r\n  A --> B  \r\n';
+  const block = parseDocument(source, undefined, true)[0];
+  assert.equal(block.kind, 'diagram');
+  assert.equal(block.source, source);
+  assert.equal(block.renderSource, source);
+  assert.equal(parseDocument(source, undefined, true)[0].id, block.id);
+});
+
+test('normal and escaped HTTPS links become external actions, with code and unsafe schemes inert', () => {
+  const url = 'https://marketplace.visualstudio.com/items?itemName=zaqxen.mermaid-block-preview';
+  for (const source of ['[official VS Code Marketplace](' + url + ')', String.raw`[official VS Code Marketplace]\(https\://marketplace.visualstudio.com/items?itemName=zaqxen.mermaid-block-preview).`]) {
+    const block = parseDocument(source)[0];
+    assert.deepEqual(block.externalLinks, [url]);
+    assert.match(block.html, /role="link".*data-external-link="https:/);
+    assert.equal(block.links, undefined);
+    assert.equal(parseDocument('`' + source + '`')[0].externalLinks, undefined);
+  }
+  for (const url of ['command:workbench.action.closeWindow', 'javascript:alert(1)', 'file:///C:/private.txt']) {
+    assert.equal(parseDocument('[unsafe](' + url + ')')[0].externalLinks, undefined);
+  }
+});

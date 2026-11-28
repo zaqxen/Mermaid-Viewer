@@ -1,5 +1,19 @@
 # Change Log
 
+## 0.1.23
+
+- Open raw .mmd and .mermaid files in the preview, including live updates and existing diagram controls.
+- Register Mermaid file extensions for Explorer, editor actions, preview shortcuts, and the optional default viewer.
+- Open HTTP/HTTPS Markdown links in the external browser, including escaped link syntax; keep relative links inside VS Code.
+
+## 0.1.22
+
+- Shorten the extension and custom-editor names to Merkdown Preview.
+- Make Set as Default Markdown Viewer a repeatable action with a success confirmation; remove default-status text and reset behaviour.
+- Compact Appearance into eight colour swatches in two rows of four, including purple.
+- Use a Default/Mono switch with the SF Mono, Menlo, Monaco, Consolas, Liberation Mono, Courier New and monospace font stack.
+- Document features in a table, add the official Marketplace link and show the edit/appearance flow as a Mermaid diagram.
+
 ## 0.1.21
 
 - Prevent wrapping and word breaks in table headers.
