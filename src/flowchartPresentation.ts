@@ -70,6 +70,9 @@ export const referenceFlowchartStyle = `
   marker path { fill:none !important; stroke:var(--diagram-line,#9b9b9b) !important; }
   .edgeLabel .labelBkg, .edgeLabel .label-container, .edgeLabel rect.background { fill:var(--diagram-decision-fill,#202123) !important; stroke:var(--diagram-text,#80c7ff) !important; stroke-width:1.2px; rx:var(--diagram-pill-radius,20px); ry:var(--diagram-pill-radius,20px); opacity:1 !important; }
   .edgeLabel { background:transparent !important; }
+  svg .slice { fill:#263238 !important; }
+  svg [class*="bar-plot-"] rect { fill:var(--diagram-node-border,#40515d) !important; stroke:var(--diagram-node-border,#40515d) !important; }
+  svg [class*="line-plot-"] path { stroke:var(--diagram-line,#9b9b9b) !important; }
   .actor, .actor-top, .actor-bottom, .note, .labelBox { fill:var(--diagram-node-fill,#0e283e) !important; stroke:var(--diagram-node-border,#40515d) !important; }
   .messageLine0, .messageLine1, .loopLine, .actor-line { stroke:var(--diagram-line,#9b9b9b) !important; }
   .messageText, .loopText, .noteText { fill:var(--diagram-text,#80c7ff) !important; }

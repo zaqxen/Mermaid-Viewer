@@ -26,6 +26,7 @@ Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, de
 | Download as image | Hover over a diagram and choose **⋯ → Download as image** for a complete transparent PNG. |
 | Copy as Code | Copy original Mermaid code without the Markdown fences. |
 | Default / Mono switch | Toggle between the default font and monospace text and tables using SF Mono, Menlo, Monaco, Consolas, Liberation Mono, Courier New, or the available monospace fallback. |
+| Automatic and manual refresh | Refresh automatically when the file changes, including updates saved by another app. Choose **Reload** in Appearance to refresh manually; unsaved editor changes take precedence. |
 | Edit Markdown | Open the source with the pencil; the preview updates as you edit. |
 | Default Markdown viewer | Choose **Set as Default Markdown Viewer**. A VS Code confirmation appears after saving, even if Merkdown is already the default. Reopen existing tabs to apply. |
 | Images | Load relative images and GIFs automatically; load external images individually on request. |
@@ -41,6 +42,10 @@ flowchart TD
     Menu --> Theme[Auto / Dark / Light]
     Menu --> Colour[Eight colour swatches: four per row]
     Colour --> Update[Diagrams and tables update immediately]
+    Preview --> Changed[File updated on disk]
+    Changed --> Refresh[Preview refreshes automatically]
+    Menu --> Reload[Reload preview manually]
+    Reload --> Refresh
     Menu --> Font[Default / Mono font switch]
     Font --> Text[Text and tables change font]
     Menu --> Default[Set as Default Markdown Viewer]
@@ -57,6 +62,10 @@ flowchart TD
 You can also find **Open Preview** in the Command Palette. The shortcut opens this extension's preview; personal keybindings may override it.
 
 To choose or change your default viewer, right-click a Markdown file and select **Open With… → Configure default editor…**. Select **Merkdown Preview** to use this preview, or **Text Editor** to return to editing by default.
+
+## Keep the preview up to date
+
+The preview updates as you edit and automatically refreshes when the file is changed or recreated on disk, including changes saved by another app. To refresh it manually, open **Appearance** (the ellipsis menu in the preview toolbar) and select **Reload**. If the source has unsaved changes in VS Code, the preview uses those edits so a reload does not replace them with the saved file.
 
 ## Explore a diagram
 

@@ -13,6 +13,7 @@ mermaid.initialize({
   elk: { nodePlacementStrategy: 'BRANDES_KOEPF', nodePlacementAlignment: 'LEFTDOWN', straightenEdges: true },
   themeCSS: diagramStyle,
   themeVariables: {
+    ...Object.fromEntries(['#b8d8eb', '#f5c4c8', '#c6e2c1', '#f7ddb0', '#d4c6e8', '#bce3db', '#f3cbb5', '#ccd5ee', '#e7d5b5', '#e6c5db', '#d9e6b9', '#bfe0e5'].map((color, index) => [`pie${index + 1}`, color])),
     background: '#383838', primaryColor: '#0e283e', primaryTextColor: '#80c7ff',
     primaryBorderColor: '#40515d', lineColor: '#9b9b9b', textColor: '#80c7ff',
     edgeLabelBackground: '#202123', fontFamily: 'Arial, sans-serif', fontSize: `${diagramFontSize}px`

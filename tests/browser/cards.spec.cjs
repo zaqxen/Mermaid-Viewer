@@ -518,8 +518,11 @@ test('README edit and appearance flowchart renders', async ({ page }) => {
   await setup(page);
   const readme = fs.readFileSync('README.md', 'utf8');
   expect(readme.indexOf('flowchart TD')).toBeGreaterThan(readme.indexOf('## Features at a glance'));
-  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(readme));
-  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  const readmeBlocks = parseDocument(readme);
+  const diagrams = readmeBlocks.flatMap(block => block.kind === 'diagram' ? [block] : block.diagrams ?? []);
+  expect(diagrams.length).toBeGreaterThan(0);
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), readmeBlocks);
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(diagrams.length);
   await expect(page.locator('[data-rendered="error"]')).toHaveCount(0);
 });
 
@@ -561,4 +564,34 @@ test("task checkbox states and Appearance Reload are accessible", async ({ page 
   await page.getByRole("button", { name: "Reload", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Preview options" })).toBeHidden();
   expect(await page.evaluate(() => window.messages.some(m => m.type === "reload"))).toBe(true);
+});
+
+ test('pie uses pastel slices and XY colours bars while keeping lines neutral', async ({ page }) => {
+  await setup(page);
+  const charts = parseDocument('~~~mermaid\npie title Sales\n"One" : 40\n"Two" : 35\n"Three" : 25\n~~~\n\n~~~mermaid\nxychart-beta\n x-axis [Jan, Feb, Mar]\n y-axis "Sales" 0 --> 100\n bar [30, 60, 80]\n line [20, 50, 70]\n~~~');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), charts);
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(2);
+  const pie = page.locator('.diagram-card').first();
+  await expect(pie.locator('.pieCircle')).toHaveCount(3);
+  const fills = await pie.locator('.pieCircle').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).fill));
+  expect(new Set(fills).size).toBe(3);
+  for (const fill of fills) expect(fill.match(/\d+/g).slice(0,3).map(Number).every(v => v >= 176)).toBe(true);
+  await expect(pie.locator('.slice').first()).toHaveCSS('fill', 'rgb(38, 50, 56)');
+  const xy = page.locator('.diagram-card').nth(1);
+  await expect(xy.locator('[class*="bar-plot-"] rect')).toHaveCount(3);
+  await expect(xy.locator('[class*="line-plot-"] path')).toHaveCount(1);
+  for (const theme of ['Light', 'Dark']) {
+    await openOptions(page);
+    await page.getByRole('button', { name: theme + ' theme', exact: true }).click();
+    let previous;
+    for (const color of ['green', 'purple']) {
+      await page.getByRole('button', { name: color[0].toUpperCase() + color.slice(1), exact: true }).click();
+      const colors = await xy.locator('.drawing svg').evaluate(svg => ({ bar: getComputedStyle(svg.querySelector('[class*="bar-plot-"] rect')).fill, line: getComputedStyle(svg.querySelector('[class*="line-plot-"] path')).stroke, expected: getComputedStyle(svg).getPropertyValue('--diagram-node-border').trim() }));
+      expect(colors.bar).not.toBe(colors.line);
+      if (previous) { expect(colors.bar).not.toBe(previous.bar); expect(colors.line).toBe(previous.line); }
+      previous = colors;
+      expect(await pie.locator('.pieCircle').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).fill))).toEqual(fills);
+    }
+  }
+  await page.screenshot({ path: 'artifacts/pie-xy-colours.png', fullPage: true });
 });
