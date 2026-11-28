@@ -547,3 +547,18 @@ test('raw Mermaid file blocks render with existing diagram controls', async ({ p
   await page.getByRole('menuitem', { name: 'Copy as Code' }).click();
   expect(await page.evaluate(() => window.messages.at(-1).type)).toBe('copy');
 });
+
+test("task checkbox states and Appearance Reload are accessible", async ({ page }) => {
+  await setup(page);
+  const blocks = parseDocument("[ ] **Checkbox**\n\n- [ ] Bullet + Checkbox\n\n[x]Checked\n\n[X]Checked Also\n\n[-]Checked partial");
+  await page.evaluate(blocks => window.postMessage({ type: "document", blocks }, "*"), blocks);
+  await expect(page.getByRole("checkbox")).toHaveCount(4);
+  await expect(page.getByRole("checkbox", { name: "Checked", exact: true }).first()).toHaveText("☑");
+  await expect(page.getByRole("checkbox", { name: "Unchecked", exact: true }).first()).toHaveText("☐");
+  await expect(page.locator("#document")).toContainText("[-]Checked partial");
+  await expect(page.locator(".task-checkbox").first()).toBeVisible();
+  await openOptions(page);
+  await page.getByRole("button", { name: "Reload", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Preview options" })).toBeHidden();
+  expect(await page.evaluate(() => window.messages.some(m => m.type === "reload"))).toBe(true);
+});

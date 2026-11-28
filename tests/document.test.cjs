@@ -92,3 +92,16 @@ test('normal and escaped HTTPS links become external actions, with code and unsa
     assert.equal(parseDocument('[unsafe](' + url + ')')[0].externalLinks, undefined);
   }
 });
+
+test("task markers support standalone and bullet syntax, with partial markers left literal", () => {
+  const blocks = parseDocument("[ ] **Checkbox**\n\n- [ ] Bullet + Checkbox\n\n[x]Checked\n\n[X]Checked Also\n\n[-]Checked partial\n\n`[x]code`\n\n\\[x]escaped\n\n```text\n[x] fenced\n```");
+  const html = blocks.map(b => b.html || "").join("");
+  assert.equal((html.match(/role="checkbox"/g) || []).length, 4);
+  assert.equal((html.match(/aria-checked="true"/g) || []).length, 2);
+  assert.doesNotMatch(html, /aria-checked="mixed"/);
+  assert.match(html, /\[-\]Checked partial/);
+  assert.match(html, />☐<\/span>/);
+  assert.match(html, />☑<\/span>/);
+  assert.match(html, /<strong>Checkbox<\/strong>/);
+  assert.match(html, /<code>\[x\]code<\/code>/);
+});

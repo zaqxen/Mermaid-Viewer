@@ -6,7 +6,8 @@ const { createRequire } = require('node:module');
 const path = require('node:path');
 
 test('extension bridge reads unsaved text, copies exact body, preserves editor focus and disposes listeners', async () => {
-  let command, receive, change, dispose, options, shown, configurationChanged;
+  let command, receive, change, dispose, options, shown, configurationChanged, diskChanged;
+  let watcherDisposed = 0;
   let clipboard = '';
   const messages = [];
   let text = '```mermaid\r\nflowchart LR\r\n  A --> B  \r\n```\r\n';
@@ -22,11 +23,12 @@ test('extension bridge reads unsaved text, copies exact body, preserves editor f
   };
   const vscode = {
     commands: { registerCommand: (name, cb) => { if (name === 'mermaidBlockPreview.open') command = cb; return subscription(); } },
+    RelativePattern: class RelativePattern {},
     Uri: class Uri { static joinPath(uri, ...parts) { return { path: uri.path + '/' + parts.join('/') }; } },
     ViewColumn: { Beside: 2 }, env: { clipboard: { writeText: async value => { clipboard = value; } } },
     window: { registerCustomEditorProvider: () => subscription(), activeTextEditor: { document }, showInformationMessage: () => {},
       createWebviewPanel: (...args) => { options = args; return panel; } },
-    workspace: { getConfiguration: () => ({ inspect: () => undefined, get: () => ({}) }), onDidChangeConfiguration: cb => { configurationChanged = cb; return subscription(); }, onDidChangeTextDocument: cb => { change = cb; return subscription(); } }
+    workspace: { createFileSystemWatcher: () => ({ onDidChange: cb => { diskChanged = cb; return { dispose() {} }; }, onDidCreate: () => ({ dispose() {} }), dispose: () => watcherDisposed++ }), getConfiguration: () => ({ inspect: () => undefined, get: () => ({}) }), onDidChangeConfiguration: cb => { configurationChanged = cb; return subscription(); }, onDidChangeTextDocument: cb => { change = cb; return subscription(); } }
   };
   const exports = {};
   const localRequire = createRequire(path.resolve('dist/extension.js'));
@@ -68,7 +70,17 @@ test('extension bridge reads unsaved text, copies exact body, preserves editor f
   assert.match(openedFiles[0][1], /samples\/details\.md$/);
   await receive({ type: 'openFile', path: 'command:untrusted' });
   assert.equal(openedFiles.length, 1);
-  dispose(); assert.equal(disposed, 2);
+  document.isDirty = false;
+  vscode.workspace.fs.readFile = async () => Buffer.from('External disk update');
+  diskChanged();
+  await new Promise(resolve => setTimeout(resolve, 200));
+  assert.match(messages.at(-1).blocks[0].html, /External disk update/);
+  await receive({ type: 'reload' });
+  assert.match(messages.at(-1).blocks[0].html, /External disk update/);
+  document.isDirty = true;
+  await receive({ type: 'reload' });
+  assert.match(messages.at(-1).blocks[0].html, /sample/);
+  dispose(); assert.equal(disposed, 2); assert.equal(watcherDisposed, 1);
   for (const theme of ['light', 'dark', 'auto']) {
     await receive({ type: 'savePreferences', theme, color: 'green', mono: true });
     assert.equal(storedPreferences.get('previewAppearance').theme, theme);

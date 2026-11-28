@@ -5,6 +5,24 @@ export type Diagram = { id: string; kind: 'diagram'; source: string; renderSourc
 export type Block = { id: string; kind: 'prose'; html: string; diagrams?: Diagram[]; links?: string[]; externalLinks?: string[] } | Diagram;
 const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
 const standardImages = new MarkdownIt({ html: false });
+md.core.ruler.after('inline', 'task_markers', state => {
+  for (const token of state.tokens) {
+    if (token.type !== 'inline' || !token.children?.length) continue;
+    const first = token.children[0];
+    if (first.type !== 'text') continue;
+    const match = /^\[([ xX])\]\s*/.exec(first.content);
+    if (!match || !/^\[([ xX])\]/.test(token.content)) continue;
+    first.content = first.content.slice(match[0].length);
+    const marker = new state.Token('task_marker', 'span', 0);
+    marker.content = match[1] === ' ' ? 'false' : 'true';
+    token.children.unshift(marker);
+  }
+});
+md.renderer.rules.task_marker = (tokens, index) => {
+  const value = tokens[index].content;
+  const label = value === 'true' ? 'Checked' : 'Unchecked';
+  return `<span class="task-checkbox" role="checkbox" aria-checked="${value}" aria-disabled="true" aria-label="${label}">${value === 'true' ? '☑' : '☐'}</span> `;
+};
 // Accept pasted image syntax with an escaped opening parenthesis. Keep this
 // inside inline parsing so code spans, code fences and copied source stay intact.
 md.inline.ruler.before('image', 'escaped_image', (state, silent) => {

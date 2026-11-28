@@ -90,7 +90,8 @@ colorLabel.append(colorPicker);
 const monoButton = button('Default', () => { mono = !mono; saveState(); applyTheme(); });
 monoButton.className = 'font-switch'; monoButton.title = 'Toggle Default / Mono font';
 monoButton.setAttribute('role', 'switch'); monoButton.setAttribute('aria-label', 'Mono font'); monoButton.setAttribute('aria-checked', String(mono));
-previewOptions.append(themeLabel, themeGroup, colorLabel, monoButton, defaultButton);
+const reloadButton = button('Reload', () => { vscode.postMessage({ type: 'reload' }); closePreviewOptions(true); });
+previewOptions.append(themeLabel, themeGroup, colorLabel, monoButton, reloadButton, defaultButton);
 documentActions.append(optionsButton, previewOptions);
 document.addEventListener('pointerdown', event => {
   if (!documentActions.contains(event.target as Node)) closePreviewOptions();

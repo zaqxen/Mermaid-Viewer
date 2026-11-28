@@ -1,3 +1,14 @@
+## Standard checkbox states — 28 November 2026
+
+- Updated read-only task markers to Unicode ☐ / ☑ for `[ ]` / `[x]` and `[X]`. Removed partial `[-]` recognition; it remains literal text. Raw HTML stays escaped.
+- Typecheck, build, all 12 parser tests and the focused Chromium checkbox/Reload test passed. No installation or publishing performed.
+
+## Checkbox rendering and preview refresh — 28 November 2026
+
+- Standalone and list task markers render as accessible read-only empty, checked or partial boxes; emphasis remains intact and code/escaped markers stay literal.
+- Appearance includes Reload. A per-preview file watcher refreshes changed/recreated files with debounce; unsaved editor text takes precedence. Pending reads are invalidated by editor changes/disposal and watchers are disposed with the panel.
+- Typecheck, build, 16 Node tests and all 28 Chromium tests passed. Disk watcher/reload delivery and unsaved protection use mocked VS Code APIs; native installed extension behavior remains unverified. No installation or publishing performed.
+
 ## 0.1.23 — Mermaid files and external web links
 
 - Added .mmd/.mermaid custom-editor selectors, Explorer/editor actions, shortcut eligibility and optional default associations. Raw contents become a single Mermaid diagram, preserving exact source for copying and live updates. Rendering remains limited to the bundled Mermaid implementation.

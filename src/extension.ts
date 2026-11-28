@@ -63,8 +63,8 @@ export function activate(context: vscode.ExtensionContext) {
     let blocks: Block[] = [];
     let ready = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const update = () => {
-      blocks = parseDocument(sourceDoc.getText(), source => {
+    const update = (text = sourceDoc.getText()) => {
+      blocks = parseDocument(text, source => {
         try {
           const decoded = decodeURIComponent(source.split(/[?#]/)[0]);
           if (!decoded || decoded.includes('\\') || decoded.split('/').includes('..')) return undefined;
@@ -73,6 +73,22 @@ export function activate(context: vscode.ExtensionContext) {
       }, /\.(mmd|mermaid)$/i.test(sourceDoc.uri.path));
       if (ready) void panel.webview.postMessage({ type: 'document', blocks });
     };
+    let disposed = false;
+    let refreshVersion = 0;
+    const refresh = async () => {
+      const version = ++refreshVersion;
+      if (sourceDoc.isDirty || sourceDoc.uri.scheme === 'untitled') { update(); return; }
+      try {
+        const bytes = await vscode.workspace.fs.readFile(sourceDoc.uri);
+        if (!disposed && version === refreshVersion) update(sourceDoc.isDirty ? sourceDoc.getText() : Buffer.from(bytes).toString('utf8'));
+      } catch {
+        if (!disposed) void vscode.window.showErrorMessage('Unable to reload the preview. Check that the file exists and is readable.');
+      }
+    };
+    const watcher = vscode.workspace.createFileSystemWatcher?.(new vscode.RelativePattern(imageRoot, sourceDoc.uri.path.split('/').pop()!));
+    const scheduleRefresh = () => { clearTimeout(timer); timer = setTimeout(() => { void refresh(); }, 150); };
+    const diskChange = watcher?.onDidChange(scheduleRefresh);
+    const diskCreate = watcher?.onDidCreate(scheduleRefresh);
     const listener = panel.webview.onDidReceiveMessage(async message => {
       if (message?.type === 'openExternal' && typeof message.url === 'string' && blocks.some(b => b.kind === 'prose' && b.externalLinks?.includes(message.url))) {
         try {
@@ -91,6 +107,7 @@ export function activate(context: vscode.ExtensionContext) {
           await vscode.commands.executeCommand('vscode.open', target);
         } catch { void vscode.window.showErrorMessage('Unable to open the linked file. Check that it exists and is readable.'); }
       }
+      if (message?.type === 'reload') { clearTimeout(timer); await refresh(); }
       if (message?.type === 'ready') { ready = true; sendPreferences(panel); update(); }
       if (message?.type === 'savePreferences' && ['auto', 'dark', 'light'].includes(message.theme) && ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white', 'purple'].includes(message.color)) {
         const preferences = { theme: message.theme, color: message.color, mono: message.mono === true };
@@ -144,10 +161,11 @@ export function activate(context: vscode.ExtensionContext) {
     });
     const changes = vscode.workspace.onDidChangeTextDocument(event => {
       if (event.document.uri.toString() !== key) return;
+      ++refreshVersion;
       sourceDoc = event.document;
       clearTimeout(timer); timer = setTimeout(update, 150);
     });
-    panel.onDidDispose(() => { clearTimeout(timer); listener.dispose(); changes.dispose(); if (panels.get(key) === panel) panels.delete(key); });
+    panel.onDidDispose(() => { disposed = true; ++refreshVersion; diskChange?.dispose(); diskCreate?.dispose(); watcher?.dispose(); clearTimeout(timer); listener.dispose(); changes.dispose(); if (panels.get(key) === panel) panels.delete(key); });
     const nonce = randomBytes(24).toString('base64');
     const script = panel.webview.asWebviewUri(vscode.Uri.joinPath(root, 'webview.js'));
     const style = panel.webview.asWebviewUri(vscode.Uri.joinPath(root, 'webview.css'));

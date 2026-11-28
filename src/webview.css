@@ -70,3 +70,5 @@ button:focus-visible, .viewport:focus-visible { outline: 2px solid var(--vscode-
 .font-switch { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; padding:4px; }
 .font-switch::after { content:""; width:30px; height:18px; border-radius:12px; background:radial-gradient(circle at 9px 9px, var(--control-fg) 6px, transparent 7px), var(--control-hover); flex-shrink:0; }
 .font-switch[aria-checked="true"]::after { background:radial-gradient(circle at 21px 9px, var(--control-fg) 6px, transparent 7px), var(--diagram-node-border); }
+
+.task-checkbox { display: inline-block; font-family: "Segoe UI Symbol", "Apple Symbols", sans-serif; font-size: 1.15em; line-height: 1; vertical-align: -0.05em; }
