@@ -22,6 +22,7 @@ Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, de
 | Appearance | Choose Auto, Dark, or Light in the compact **⋯** menu. |
 | Diagram and table colours | Click Black, Gray, White, Blue, Green, Orange, Red, or Purple swatches in two rows of four for immediate changes. Colours also apply to PNG exports; custom classDef styles remain intact. |
 | Task checkboxes | Read checked and unchecked task markers in lists or standalone lines. Checkboxes are read-only; edit the source to change them. |
+| Table correction | Automatically render recognizable pipe tables with accidental blank lines between headers, separators, or matching data rows. Supports LF, CRLF, and whitespace-only gaps; your source file stays unchanged. |
 | Pie and XY charts | View pastel pie slices with dark percentage labels. XY bars follow your selected diagram colour while lines stay neutral. |
 | Remembered preferences | Keep your theme, colour, and Mono choices across previews and restarts. |
 | Pan, zoom, and fullscreen | Drag diagrams, use Ctrl+wheel or +/−/0, and expand a chart. Escape leaves fullscreen. |

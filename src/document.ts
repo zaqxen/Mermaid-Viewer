@@ -75,10 +75,55 @@ md.renderer.rules.link_open = (tokens, i, _options, env) => {
 };
 md.renderer.rules.link_close = () => '</span>';
 
+// Repair only recognizable pipe tables in the rendering copy. Code blocks and
+// Mermaid source stay byte-for-byte intact, including their blank lines.
+function repairTableGaps(text: string): string {
+  const lines = text.match(/[^\r\n]*(?:\r\n|\n|\r|$)/g) ?? [];
+  const protectedLines = new Set<number>();
+  for (const token of standardImages.parse(text, {})) {
+    if ((token.type === 'fence' || token.type === 'code_block') && token.map) {
+      for (let i = token.map[0]; i < token.map[1]; i++) protectedLines.add(i);
+    }
+  }
+  const blank = (i: number) => i < lines.length && /^\s*$/.test(lines[i]);
+  const next = (i: number) => { while (blank(i)) i++; return i; };
+  const cells = (i: number) => {
+    const row = (lines[i] ?? '').trim();
+    if (protectedLines.has(i) || !row.includes('|') || /^ {4}|^\t/.test(lines[i] ?? '')) return [];
+    const parts = row.split(/(?<!\\)(?:\\\\)*\|/);
+    if (row.startsWith('|')) parts.shift();
+    if (row.endsWith('|') && !row.endsWith('\\|')) parts.pop();
+    return parts;
+  };
+  const separator = (i: number, width: number) => {
+    const parts = cells(i);
+    return parts.length === width && parts.every(cell => /^\s*:?-+:?\s*$/.test(cell));
+  };
+  const removed = new Set<number>();
+  for (let i = 0; i < lines.length; i++) {
+    const width = cells(i).length;
+    const divider = next(i + 1);
+    if (width < 2 || !separator(divider, width)) continue;
+    // Let Markdown-it confirm the header/delimiter syntax before correcting it.
+    if (standardImages.parse(lines[i].trimEnd() + '\n' + lines[divider], {})[0]?.type !== 'table_open') continue;
+    for (let gap = i + 1; gap < divider; gap++) removed.add(gap);
+    let end = divider;
+    for (;;) {
+      const row = next(end + 1);
+      if (cells(row).length !== width || separator(row, width) || separator(next(row + 1), width)) break;
+      for (let gap = end + 1; gap < row; gap++) removed.add(gap);
+      end = row;
+    }
+    i = end;
+  }
+  return lines.filter((_, i) => !removed.has(i)).join('');
+}
+
 export function parseDocument(text: string, resolveImage?: (source: string) => string | undefined, mermaidFile = false): Block[] {
   if (mermaidFile) {
     return [{ id: createHash("sha256").update("mermaid:" + text).digest("hex"), kind: "diagram", source: text, renderSource: text }];
   }
+  text = repairTableGaps(text);
   const tokens = md.parse(text, {});
   const lines = text.match(/[^\r\n]*(?:\r\n|\n|\r|$)/g) ?? [];
   const blocks: Block[] = [];

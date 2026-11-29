@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.1.25
+
+- Automatically repair blank lines between recognizable Markdown table headers, separators, and matching data rows before rendering.
+- Handle LF, CRLF, and whitespace-only gaps, including spaces and tabs, without modifying the source file.
+- Preserve code blocks, Mermaid source, prose boundaries, and separate tables.
+
 ## 0.1.24
 
 - Add Find in preview with Ctrl+F / Cmd+F, highlighted matches in prose and diagram labels, case-sensitive search, and next/previous navigation.

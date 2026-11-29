@@ -551,6 +551,18 @@ test('raw Mermaid file blocks render with existing diagram controls', async ({ p
   expect(await page.evaluate(() => window.messages.at(-1).type)).toBe('copy');
 });
 
+test('tables with whitespace-only gaps render as one table and refresh correctly', async ({ page }) => {
+  await setup(page);
+  for (const eol of ['\n', '\r\n']) {
+    const source = ['| ID | Kind |', ' \t ', '| --- | --- |', '\t', '', '| R001 | CSS selector |', ' ', '| R002 | CSS |'].join(eol);
+    await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+    await expect(page.getByRole('table')).toHaveCount(1);
+    await expect(page.getByRole('row')).toHaveCount(3);
+    await expect(page.getByRole('cell', { name: 'R001', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'R002', exact: true })).toBeVisible();
+  }
+});
+
 test("task checkbox states and Appearance Reload are accessible", async ({ page }) => {
   await setup(page);
   const blocks = parseDocument("[ ] **Checkbox**\n\n- [ ] Bullet + Checkbox\n\n[x]Checked\n\n[X]Checked Also\n\n[-]Checked partial");

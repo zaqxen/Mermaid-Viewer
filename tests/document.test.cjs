@@ -3,6 +3,38 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { parseDocument } = require('../dist/document.cjs');
 
+test('repairs blank table gaps for LF, CRLF and whitespace without editing source', () => {
+  for (const eol of ['\n', '\r\n', '\r']) {
+    for (const gap of ['', ' ', '\t', ' \t ', '\u00a0']) {
+      const source = ['| ID | Kind | Current location | Name | Confidence | Required check |',
+        gap, '| --- | --- | --- | --- | --- | --- |', gap, gap,
+        '| R001 | CSS selector | accounting/templates/jv_show.html:13 | .green-tx | Low | Review required. |',
+        gap, '| R002 | CSS | other.html | .blue | High | Checked. |'].join(eol);
+      const html = parseDocument(source)[0].html;
+      assert.equal((html.match(/<table>/g) || []).length, 1);
+      assert.equal((html.match(/<td>/g) || []).length, 12);
+      assert.match(html, /<td>R001<\/td>/);
+      assert.match(html, /<td>R002<\/td>/);
+    }
+  }
+});
+
+test('table repair preserves code, Mermaid bytes, prose boundaries and separate tables', () => {
+  const table = '| A | B |\n| --- | --- |\n\n| one | two |';
+  const html = parseDocument('```text\n' + table + '\n```\n\n    | A | B |\n    | --- | --- |\n\n    | one | two |')[0].html;
+  assert.doesNotMatch(html, /<table>/);
+  assert.match(html, /\n\n\| one/);
+  const body = 'flowchart LR\r\n A-->B\r\n\r\n';
+  const parsed = parseDocument(table + '\n\n```mermaid\r\n' + body + '```\r\n');
+  assert.equal(parsed.find(b => b.kind === 'diagram').source, body);
+  const separate = parseDocument(table + '\n\n' + table)[0].html;
+  assert.equal((separate.match(/<table>/g) || []).length, 2);
+  assert.match(parseDocument(table + '\n\nA paragraph\n\n| unrelated | row |')[0].html, /<p>A paragraph<\/p>/);
+  assert.doesNotMatch(parseDocument('| A | B |\n\n| nope | nope |\n\n| one | two |')[0].html, /<table>/);
+  const escaped = parseDocument('| A | B |\n| --- | --- |\n \t\n| escaped \\| pipe | value |')[0].html;
+  assert.match(escaped, /<td>escaped \| pipe<\/td>/);
+});
+
 test('relative file links support normal and escaped syntax while code stays literal', () => {
   for (const source of ['[sample Markdown](samples/details.md)', String.raw`[sample Markdown]\(samples/details.md)`]) {
     const block = parseDocument(source)[0];
