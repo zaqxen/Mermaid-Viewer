@@ -551,6 +551,32 @@ test('raw Mermaid file blocks render with existing diagram controls', async ({ p
   expect(await page.evaluate(() => window.messages.at(-1).type)).toBe('copy');
 });
 
+test('optional local cleanup sample renders every table row without changing the file', async ({ page }) => {
+  const fixture = path.resolve('samples/_PENDING_TASKS.md');
+  test.skip(!fs.existsSync(fixture), 'Temporary local sample is not included in the repository');
+  const bytes = fs.readFileSync(fixture);
+  const source = bytes.toString('utf8');
+  const section = source.slice(source.indexOf('## Source-cleanup review candidates'));
+  const ids = Array.from(section.matchAll(/^\| (R\d+) \|/gm), match => match[1]);
+  expect(ids.length).toBeGreaterThan(0);
+  await setup(page);
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  const table = page.getByRole('table').filter({ has: page.locator('th', { hasText: /^Review result$/ }) });
+  await expect(table).toHaveCount(1);
+  await expect(table.locator('th')).toHaveCount(7);
+  await expect(table.getByRole('row')).toHaveCount(ids.length + 1);
+  expect(await table.locator('tbody tr').evaluateAll(rows => rows.map(row => row.firstElementChild.textContent))).toEqual(ids);
+  expect(await table.locator('tbody tr').evaluateAll(rows => rows.every(row => row.children.length === 7))).toBe(true);
+  await table.locator('thead').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'artifacts/local-cleanup-table-top.png' });
+  const last = table.getByRole('row').last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeVisible();
+  await expect(last.getByRole('cell').first()).toHaveText(ids.at(-1));
+  await page.screenshot({ path: 'artifacts/local-cleanup-table-bottom.png' });
+  expect(fs.readFileSync(fixture).equals(bytes)).toBe(true);
+});
+
 test('tables with whitespace-only gaps render as one table and refresh correctly', async ({ page }) => {
   await setup(page);
   for (const eol of ['\n', '\r\n']) {
