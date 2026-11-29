@@ -1,11 +1,15 @@
 # Change Log
 
+## 0.1.26
+
+- Verify automatic correction of a large Markdown table broken by blank lines: all 228 data rows and seven columns render together through the final row without modifying the source file.
+- Add an optional local-sample browser regression check. The temporary sample is excluded from Git and the VSIX.
+
 ## 0.1.25
 
 - Automatically repair blank lines between recognizable Markdown table headers, separators, and matching data rows before rendering.
 - Handle LF, CRLF, and whitespace-only gaps, including spaces and tabs, without modifying the source file.
 - Preserve code blocks, Mermaid source, prose boundaries, and separate tables.
-- Verify a large broken table in the full Markdown preview: all 228 data rows and seven columns render together, including the final row, without changing the source file. Add an optional local-sample browser regression check; the temporary sample is excluded from Git.
 
 ## 0.1.24
 
