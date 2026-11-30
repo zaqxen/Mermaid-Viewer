@@ -577,6 +577,109 @@ test('optional local cleanup sample renders every table row without changing the
   expect(fs.readFileSync(fixture).equals(bytes)).toBe(true);
 });
 
+test('state architecture labels use explicit line breaks in preview and PNG while copy stays exact', async ({ page }) => {
+  await setup(page);
+  const source = String.raw`stateDiagram-v2
+    direction LR
+    state "Expo/React\nNative Frontend\n(port 3000)" as Frontend
+    state "FastAPI Backend\n(port 8001)" as Backend
+    state "MongoDB" as MongoDB
+    state "Gemini 2.5 Flash\n(AI Insights)" as Gemini
+    Frontend --> Backend
+    Backend --> Frontend
+    Backend --> MongoDB
+    MongoDB --> Backend
+    Backend --> Gemini : Emergent LLM Key
+`;
+  const parsed = parseDocument('```mermaid\n' + source + '```');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parsed);
+  const card = page.locator('.diagram-card');
+  await expect(card).toHaveAttribute('data-rendered', 'true');
+  const svg = card.locator('.drawing svg');
+  await expect(svg).toHaveAttribute('data-branch-layout', 'bottom');
+  const layout = await svg.evaluate(svg => {
+    const state = name => {
+      const node = svg.querySelector(`[id*="-state-${name}-"]`);
+      const matrix = node.transform.baseVal.consolidate().matrix;
+      const rect = node.querySelector(':scope > rect');
+      return { x: matrix.e, y: matrix.f, width: rect.width.baseVal.value, height: rect.height.baseVal.value };
+    };
+    const path = svg.querySelector('path[data-id="edge4"]');
+    return { hub: state('Backend'), leaf: state('Gemini'), left: state('Frontend'), right: state('MongoDB'),
+      start: { x: path.getPointAtLength(0).x, y: path.getPointAtLength(0).y },
+      end: { x: path.getPointAtLength(path.getTotalLength()).x, y: path.getPointAtLength(path.getTotalLength()).y } };
+  });
+  expect(layout.leaf.x).toBeCloseTo(layout.hub.x);
+  expect(layout.leaf.y).toBeGreaterThan(layout.hub.y + 60);
+  expect(layout.left.y).toBeCloseTo(layout.hub.y); expect(layout.right.y).toBeCloseTo(layout.hub.y);
+  expect(layout.left.height).toBeCloseTo(layout.hub.height); expect(layout.right.height).toBeCloseTo(layout.hub.height);
+  expect(layout.left.width).toBeCloseTo(layout.hub.width); expect(layout.right.width).toBeCloseTo(layout.hub.width);
+  const mainEdges = await svg.locator('path[data-edge="true"]').evaluateAll(paths => paths.filter(path => path.dataset.id !== 'edge4').map(path => {
+    const points = JSON.parse(atob(path.dataset.points));
+    return { count: points.length, y1: points[0].y, y2: points.at(-1).y, d: path.getAttribute('d') };
+  }));
+  expect(mainEdges).toHaveLength(4);
+  for (const edge of mainEdges) { expect(edge.count).toBe(2); expect(edge.y1).toBeCloseTo(edge.y2); expect(edge.d).toMatch(/^M[^L]+L[^LQCA]+$/); }
+  expect(layout.start.x).toBeCloseTo(layout.hub.x); expect(layout.end.x).toBeCloseTo(layout.hub.x);
+  expect(layout.end.y).toBeGreaterThan(layout.start.y);
+  await expect(svg).not.toContainText('\\n');
+  fs.writeFileSync('artifacts/state-architecture.svg', await svg.evaluate(el => el.outerHTML));
+  await expect(svg).toContainText('Native Frontend');
+  await expect(svg).toContainText('Emergent LLM Key');
+  await expect(svg.locator('.edgeLabel')).toHaveCount(1);
+  for (const background of await svg.locator('.edgeLabel rect').all()) {
+    await expect(background).toHaveCSS('stroke', 'none');
+    await expect(background).toHaveCSS('fill', 'rgba(0, 0, 0, 0)');
+  }
+  const lines = await svg.locator('tspan').allTextContents();
+  expect(lines).toContain('Expo/React'); expect(lines).toContain('Native Frontend'); expect(lines).toContain('(port 3000)');
+  await page.screenshot({ path: 'artifacts/state-architecture.png' });
+  await menu(card); await card.getByRole('menuitem', { name: 'Copy as Code' }).click();
+  const copied = await page.evaluate(() => window.messages.filter(m => m.type === 'copy').at(-1));
+  expect(copied.id).toBe(parsed[0].id); expect(parsed[0].source).toBe(source);
+  await menu(card); await card.getByRole('menuitem', { name: 'Download as image' }).click();
+  await page.waitForFunction(() => window.messages.some(m => m.type === 'download'));
+  const png = Buffer.from(await page.evaluate(() => window.messages.find(m => m.type === 'download').data), 'base64');
+  expect(png.subarray(0, 8)).toEqual(Buffer.from([137,80,78,71,13,10,26,10]));
+  fs.writeFileSync('artifacts/state-architecture-export.png', png);
+  // Scope the heuristic to the supported simple LR topology, never TB or
+  // larger/connected leaf graphs. The rule must not depend on state names.
+  for (const alternative of [source.replace('direction LR', 'direction TB'), source + '\nGemini --> Other\n']) {
+    await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('```mermaid\n' + alternative + '```'));
+    await expect(page.locator('.diagram-card')).toHaveAttribute('data-rendered', 'true');
+    await expect(page.locator('.drawing svg')).not.toHaveAttribute('data-branch-layout', 'bottom');
+  }
+  const renamed = source.replace(/Frontend/g, 'Client').replace(/Backend/g, 'Server').replace(/MongoDB/g, 'Database').replace(/Gemini/g, 'Worker');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('```mermaid\n' + renamed + '```'));
+  await expect(page.locator('.drawing svg')).toHaveAttribute('data-branch-layout', 'bottom');
+});
+
+test('shared arrow finishing keeps graph directions and semantic relationship markers', async ({ page }) => {
+  await setup(page);
+  const source = ['flowchart LR\n A[First] --> B[Second]', 'flowchart TB\n A[First] --> B[Second]',
+    'flowchart RL\n A[First] --> B[Second]', 'classDiagram\n Parent <|-- Child\n Owner *-- Part'].map(s => '```mermaid\n' + s + '\n```').join('\n\n');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(4);
+  for (const [index, card] of (await page.locator('.diagram-card').all()).slice(0, 3).entries()) {
+    const markers = card.locator('marker[data-standard-arrow] path');
+    expect(await markers.count()).toBeGreaterThan(0);
+    for (const marker of await markers.all()) { await expect(marker).toHaveAttribute('d', 'M1,1 L9,5 L1,9'); await expect(marker).toHaveCSS('fill', 'none'); }
+    const direction = await card.locator('path[data-edge="true"]').first().evaluate(path => {
+      const a = path.getPointAtLength(0), b = path.getPointAtLength(path.getTotalLength()); return { dx: b.x - a.x, dy: b.y - a.y };
+    });
+    if (index === 0) expect(direction.dx).toBeGreaterThan(0);
+    if (index === 1) expect(direction.dy).toBeGreaterThan(0);
+    if (index === 2) expect(direction.dx).toBeLessThan(0);
+  }
+  const semantic = page.locator('.diagram-card').last();
+  await expect(semantic.locator('marker[data-standard-arrow]')).toHaveCount(0);
+  expect(await semantic.locator('marker').count()).toBeGreaterThan(0);
+  const hub = 'flowchart LR\n A[Client] --> B[Server]\n B --> A\n B --> C[Database]\n C --> B\n B --> D[Worker]';
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('```mermaid\n' + hub + '\n```'));
+  await expect(page.locator('.diagram-card')).toHaveAttribute('data-rendered', 'true');
+  await expect(page.locator('.drawing svg')).toHaveAttribute('data-branch-layout', 'bottom');
+});
+
 test('table sorting, column resizing and compact mode preserve content without word breaks', async ({ page }) => {
   await setup(page);
   const source = '| Name | Count |\n| --- | --- |\n| Zebra | 10 |\n| Alpha | 2 |\n| LongUnbrokenIdentifier | 1 |';

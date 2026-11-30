@@ -66,9 +66,11 @@ export const referenceFlowchartStyle = `
   .node .label, .node text, .node tspan, .edgeLabel text, .edgeLabel tspan {
     fill:var(--diagram-text,#80c7ff) !important; color:var(--diagram-text,#80c7ff) !important; font-family:Arial,sans-serif !important; font-weight:600 !important;
   }
-  .flowchart-link { stroke:var(--diagram-line,#9b9b9b) !important; stroke-width:1.5px !important; }
-  marker path { fill:none !important; stroke:var(--diagram-line,#9b9b9b) !important; }
-  .edgeLabel .labelBkg, .edgeLabel .label-container, .edgeLabel rect.background { fill:var(--diagram-decision-fill,#202123) !important; stroke:var(--diagram-text,#80c7ff) !important; stroke-width:1.2px; rx:var(--diagram-pill-radius,20px); ry:var(--diagram-pill-radius,20px); opacity:1 !important; }
+  .flowchart-link, .transition { stroke:var(--diagram-line,#9b9b9b) !important; stroke-width:1.5px !important; }
+  marker[data-standard-arrow] path { fill:none !important; stroke:var(--diagram-line,#9b9b9b) !important; stroke-width:1.5px !important; }
+  svg[data-presentation="flowchart"] .edgeLabel .labelBkg, svg[data-presentation="flowchart"] .edgeLabel .label-container, svg[data-presentation="flowchart"] .edgeLabel rect.background { fill:var(--diagram-decision-fill,#202123) !important; stroke:var(--diagram-text,#80c7ff) !important; stroke-width:1.2px; rx:var(--diagram-pill-radius,20px); ry:var(--diagram-pill-radius,20px); opacity:1 !important; }
+  svg[data-presentation="state"] .edgeLabel rect { fill:transparent !important; stroke:none !important; }
+  svg[data-presentation="state"] .edgeLabel text { transform:translateY(-0.65em); }
   .edgeLabel { background:transparent !important; }
   svg .slice { fill:#263238 !important; }
   svg [class*="bar-plot-"] rect { fill:var(--diagram-node-border,#40515d) !important; stroke:var(--diagram-node-border,#40515d) !important; }

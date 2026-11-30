@@ -1,5 +1,13 @@
 # Change Log
 
+## 0.1.28
+
+- Render literal newline escapes in declared state labels as line breaks while preserving original Mermaid source for copying.
+- Display state-diagram arrow labels as plain text, without the flowchart label box.
+- Automatically align and size the main row of compatible left-to-right flowchart and state-diagram hubs, placing their single outgoing leaf branch below the hub with a labeled vertical arrow.
+- Keep ordinary flowchart and state arrowheads consistent and straighten already-collinear connections. Preserve specialized relationship markers, directions, and complex layouts; skip branch rearrangement when it would overlap other nodes.
+- Apply the same rendering improvements to the preview and PNG export.
+
 ## 0.1.27
 
 - Keep words intact in table headers and cells; allow wide tables to scroll horizontally.

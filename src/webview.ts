@@ -1,4 +1,6 @@
 import { installFind } from './find';
+import { arrangeGraphBranch } from './graphLayout';
+import { polishDiagram } from './diagramPresentation';
 import { enhanceTables } from './tables';
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
@@ -341,6 +343,12 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
       const parsed = await mermaid.parse(block.renderSource);
       const isFlowchart = parsed.diagramType.startsWith('flowchart');
       let renderSource = block.renderSource;
+      if (parsed.diagramType.startsWith('state')) {
+        // Mermaid state labels understand <br>, but treat a pasted literal \n
+        // as text. Normalize declared labels only, preserving copied source.
+        renderSource = renderSource.replace(/(^[ \t\u00a0]*state[ \t]+")((?:\\.|[^"\r\n])*)("[ \t]+as\b)/gm,
+          (_match, prefix: string, label: string, suffix: string) => prefix + label.replace(/(?<!\\)\\n/g, '<br/>') + suffix);
+      }
       if (isFlowchart) {
         const presentation = presentFlowchart(block.renderSource);
         // Unusual Mermaid syntax keeps its original rendering if the optional
@@ -355,6 +363,7 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
         FORBID_TAGS: ['a', 'image', 'foreignObject', 'script', 'iframe'],
         FORBID_ATTR: ['href', 'xlink:href', 'src', 'onload', 'onclick']
       });
+      svgRoot.querySelector('svg')?.setAttribute('data-presentation', isFlowchart ? 'flowchart' : parsed.diagramType.startsWith('state') ? 'state' : 'other');
       for (const node of svgRoot.querySelectorAll('*')) {
         for (const attr of Array.from(node.attributes)) {
           if (/(?:https?:|file:|data:|@import|javascript:)/i.test(attr.value)) node.removeAttribute(attr.name);
@@ -376,6 +385,8 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
       }
       const svgElement = svgRoot.querySelector('svg');
       if (svgElement) {
+        if ((parsed.diagramType.startsWith('state') || isFlowchart) && /^\s*(?:direction|flowchart|graph)\s+LR\s*;?\s*$/m.test(renderSource)) arrangeGraphBranch(svgElement);
+        polishDiagram(svgElement);
         const fit = () => {
           const bounds = svgElement.viewBox.baseVal;
           if (!bounds.width || !bounds.height) return;
