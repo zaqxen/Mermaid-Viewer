@@ -1,5 +1,13 @@
 # Change Log
 
+## 0.1.27
+
+- Keep words intact in table headers and cells; allow wide tables to scroll horizontally.
+- Resize columns by dragging their right header edge or using Left/Right arrows on a focused resize handle.
+- Click column headers to toggle ascending and descending sorting, including natural numeric ordering and sort indicators.
+- Show a floating compact toggle at the upper right on hover or keyboard focus, reducing table padding and font size.
+- Keep table interactions within the preview without modifying Markdown source, and retain header text in preview search.
+
 ## 0.1.26
 
 - Verify automatic correction of a large Markdown table broken by blank lines: all 228 data rows and seven columns render together through the final row without modifying the source file.

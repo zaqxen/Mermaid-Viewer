@@ -40,7 +40,7 @@ export function installFind(root: HTMLElement) {
         const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
           const text = walker.currentNode as Text;
-          if (!text.parentElement || text.parentElement.closest('style, script, button, [hidden]') || !text.parentElement.getClientRects().length) continue;
+          if (!text.parentElement || text.parentElement.closest('style, script, [hidden]') || (text.parentElement.closest('button') && !text.parentElement.closest('.table-sort')) || !text.parentElement.getClientRects().length) continue;
           const group = text.parentElement.closest('p, li, pre, td, th, h1, h2, h3, h4, h5, h6, text') ?? text.parentElement;
           const nodes = groups.get(group) ?? []; nodes.push(text); groups.set(group, nodes);
         }

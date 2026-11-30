@@ -1,4 +1,5 @@
 import { installFind } from './find';
+import { enhanceTables } from './tables';
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
 import type { Block } from './document';
@@ -424,6 +425,7 @@ function update(blocks: Block[]) {
       else {
         el = document.createElement('div'); el.className = 'prose';
         el.innerHTML = DOMPurify.sanitize(block.html, { FORBID_TAGS: ['img', 'a', 'script', 'style', 'iframe'] });
+        enhanceTables(el, () => refreshFind());
         for (const link of el.querySelectorAll<HTMLElement>('[data-file-link], [data-external-link]')) {
           const open = () => vscode.postMessage(link.dataset.externalLink ? { type: 'openExternal', url: link.dataset.externalLink } : { type: 'openFile', path: link.dataset.fileLink });
           link.addEventListener('click', open);

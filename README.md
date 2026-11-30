@@ -23,6 +23,7 @@ Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, de
 | Diagram and table colours | Click Black, Gray, White, Blue, Green, Orange, Red, or Purple swatches in two rows of four for immediate changes. Colours also apply to PNG exports; custom classDef styles remain intact. |
 | Task checkboxes | Read checked and unchecked task markers in lists or standalone lines. Checkboxes are read-only; edit the source to change them. |
 | Table correction | Automatically render recognizable pipe tables with accidental blank lines between headers, separators, or matching data rows. Supports LF, CRLF, and whitespace-only gaps; your source file stays unchanged. |
+| Table controls | Click a column header to sort ascending or descending. Drag its right edge to resize, or focus the resize handle and use Left/Right arrows. Hover over a table to show the upper-right compact toggle for smaller padding and text. Words stay intact; wide tables scroll horizontally. These controls affect only the preview. |
 | Pie and XY charts | View pastel pie slices with dark percentage labels. XY bars follow your selected diagram colour while lines stay neutral. |
 | Remembered preferences | Keep your theme, colour, and Mono choices across previews and restarts. |
 | Pan, zoom, and fullscreen | Drag diagrams, use Ctrl+wheel or +/−/0, and expand a chart. Escape leaves fullscreen. |
@@ -66,6 +67,14 @@ flowchart TD
 You can also find **Open Preview** in the Command Palette. The shortcut opens this extension's preview; personal keybindings may override it.
 
 To choose or change your default viewer, right-click a Markdown file and select **Open With… → Configure default editor…**. Select **Merkdown Preview** to use this preview, or **Text Editor** to return to editing by default.
+
+## Adjust tables
+
+Words stay intact in table headers and cells. Text can wrap between words; wide tables scroll horizontally within the preview.
+
+Click a column header to sort ascending, then click again to sort descending. The arrow shows the current direction; numbers such as 2 and 10 sort naturally. Drag the right edge of a header to resize its column. Keyboard users can focus the resize handle and press **Left** or **Right** to adjust the width.
+
+Hover over a table, or focus one of its controls, to reveal the floating **Toggle compact table** icon at the upper right. Compact mode reduces padding and slightly reduces the text size; click again to restore the regular layout. Sorting, widths, and compact mode affect only the preview and reset when that table is rebuilt or reopened.
 
 ## Find text in the preview
 

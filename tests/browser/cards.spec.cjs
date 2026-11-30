@@ -577,6 +577,47 @@ test('optional local cleanup sample renders every table row without changing the
   expect(fs.readFileSync(fixture).equals(bytes)).toBe(true);
 });
 
+test('table sorting, column resizing and compact mode preserve content without word breaks', async ({ page }) => {
+  await setup(page);
+  const source = '| Name | Count |\n| --- | --- |\n| Zebra | 10 |\n| Alpha | 2 |\n| LongUnbrokenIdentifier | 1 |';
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  const table = page.getByRole('table');
+  const values = () => table.locator('tbody tr').evaluateAll(rows => rows.map(row => row.cells[1].textContent));
+  await table.getByRole('button', { name: 'Sort by Count' }).click();
+  expect(await values()).toEqual(['1', '2', '10']);
+  await expect(table.locator('th').nth(1)).toHaveAttribute('aria-sort', 'ascending');
+  await page.keyboard.press('Enter');
+  expect(await values()).toEqual(['10', '2', '1']);
+  await expect(table.locator('th').nth(1)).toHaveAttribute('aria-sort', 'descending');
+  const header = table.locator('th').first();
+  const originalWidth = (await header.boundingBox()).width;
+  const handle = table.getByRole('separator', { name: 'Resize Name column' });
+  const box = await handle.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 100, box.y + box.height / 2); await page.mouse.up();
+  expect((await header.boundingBox()).width).toBeGreaterThan(originalWidth + 50);
+  await handle.focus();
+  const draggedWidth = (await header.boundingBox()).width;
+  await page.keyboard.press('ArrowRight');
+  expect((await header.boundingBox()).width).toBeGreaterThan(draggedWidth);
+  const compact = page.getByRole('button', { name: 'Toggle compact table' });
+  await table.hover();
+  const before = await table.locator('td').first().evaluate(el => ({ padding: parseFloat(getComputedStyle(el).paddingTop), font: parseFloat(getComputedStyle(el).fontSize) }));
+  await compact.click();
+  await expect(compact).toHaveAttribute('aria-pressed', 'true');
+  const after = await table.locator('td').first().evaluate(el => ({ padding: parseFloat(getComputedStyle(el).paddingTop), font: parseFloat(getComputedStyle(el).fontSize), wrap: getComputedStyle(el).overflowWrap, word: getComputedStyle(el).wordBreak }));
+  expect(after.padding).toBeLessThan(before.padding); expect(after.font).toBeLessThan(before.font);
+  expect(after.wrap).toBe('normal'); expect(after.word).toBe('normal');
+  await compact.click(); await expect(compact).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Control+f');
+  await page.getByRole('textbox', { name: 'Find in preview' }).fill('Count');
+  await expect(page.locator('.find-count')).toHaveText('1 / 1');
+  await page.keyboard.press('Escape');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  expect(await values()).toEqual(['10', '2', '1']);
+  await page.screenshot({ path: 'artifacts/table-controls.png' });
+});
+
 test('tables with whitespace-only gaps render as one table and refresh correctly', async ({ page }) => {
   await setup(page);
   for (const eol of ['\n', '\r\n']) {

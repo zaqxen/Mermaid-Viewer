@@ -61,6 +61,22 @@ button:focus-visible, .viewport:focus-visible { outline: 2px solid var(--vscode-
 .prose .markdown-image button { cursor: pointer; padding: 6px 10px; }
 
 .prose th { white-space:nowrap; overflow-wrap:normal; word-break:normal; hyphens:none; }
+.prose td { overflow-wrap:normal; word-break:normal; hyphens:none; }
+.table-frame { position:relative; margin:16px 0; }
+.table-scroll { overflow-x:auto; }
+.prose .table-frame table { margin:0; }
+.prose .table-frame th { position:relative; padding-right:20px; }
+.table-sort { display:block; width:100%; padding:0; border:0; border-radius:0; background:transparent; color:inherit; font:inherit; font-weight:inherit; text-align:inherit; white-space:inherit; }
+th[aria-sort="ascending"] .table-sort::after { content:" \25b2"; }
+th[aria-sort="descending"] .table-sort::after { content:" \25bc"; }
+.table-resize { position:absolute; right:0; top:0; bottom:0; width:8px; cursor:col-resize; touch-action:none; }
+.table-resize:hover, .table-resize:focus-visible { background:var(--diagram-node-border); outline:1px solid var(--diagram-text); }
+.table-compact { position:absolute; right:4px; top:-14px; z-index:2; width:26px; height:26px; padding:0; opacity:0; pointer-events:none; border:1px solid var(--preview-border); }
+.table-frame:hover .table-compact, .table-frame:focus-within .table-compact { opacity:1; pointer-events:auto; }
+.table-compact[aria-pressed="true"] { background:var(--control-hover); }
+.prose table.is-compact { font-size:.9em; }
+.prose table.is-compact td, .prose table.is-compact th { padding-top:4px; padding-bottom:4px; padding-left:6px; }
+@media (hover:none) { .table-compact { opacity:1; pointer-events:auto; } }
 :root[data-mono="true"] .prose { font-family:"SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
 
 .color-swatches { display:grid; grid-template-columns:repeat(4, 24px); gap:6px; }
