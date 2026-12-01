@@ -1,5 +1,14 @@
 # Change Log
 
+## 0.1.29
+
+- Render treeView as an interactive indented tree with file/folder icons, connected branch lines and always-visible right/down chevrons. Support individual branches, keyboard controls, and Expand all / Collapse all on hover or keyboard focus; keep controls visible on touch devices.
+- Export the visible tree branches to PNG while preserving the original Mermaid source for copying.
+- Fix the mindmap renderer crash by selecting its compatible force layout without changing the layout of other diagrams.
+- Improve compatible rectangular block grids, preserving column spans, nested groups, invisible anchors and heading-only blocks.
+- Improve text and border contrast across diagram types in Light and Dark themes, including PNG exports. Standardize ordinary C4 arrowheads and move relationship labels away from connector lines.
+- Keep connector labels as plain text without backing boxes, and add a diagram sample gallery with browser rendering checks.
+
 ## 0.1.28
 
 - Render literal newline escapes in declared state labels as line breaks while preserving original Mermaid source for copying.

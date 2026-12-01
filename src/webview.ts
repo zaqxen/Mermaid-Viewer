@@ -1,6 +1,9 @@
 import { installFind } from './find';
 import { arrangeGraphBranch } from './graphLayout';
 import { polishDiagram } from './diagramPresentation';
+import { ensureDiagramContrast } from './diagramContrast';
+import { presentBlockGrid, type GridBlock, type GridEdge } from './blockPresentation';
+import { presentTree, type TreeNode } from './treePresentation';
 import { enhanceTables } from './tables';
 import mermaid from 'mermaid';
 import DOMPurify from 'dompurify';
@@ -128,6 +131,10 @@ function applyTheme() {
     document.documentElement.style.setProperty(name, palette[offset + index]);
   }
   for (const [mode, control] of themeButtons) control.setAttribute('aria-pressed', String(mode === themeMode));
+  for (const drawing of root.querySelectorAll<HTMLElement>('.drawing')) {
+    const svg = drawing.shadowRoot?.querySelector('svg');
+    if (svg) ensureDiagramContrast(svg);
+  }
 }
 new MutationObserver(() => { if (themeMode === 'auto') applyTheme(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 systemTheme.addEventListener('change', () => { if (themeMode === 'auto') applyTheme(); });
@@ -325,6 +332,7 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
   }, { passive: false });
   let drag: { id: number; x: number; y: number } | undefined;
   viewport.addEventListener('pointerdown', event => {
+    if (event.composedPath().some(target => target instanceof Element && target.matches('.tree-toggle'))) return;
     if (event.button !== 0) return;
     event.preventDefault(); viewport.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -355,7 +363,22 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
         // presentation rewrite cannot be parsed. Never repair invalid source.
         try { await mermaid.parse(presentation); renderSource = presentation; } catch { /* keep original */ }
       }
+      // Mindmaps require their compound force layout; the global ELK override
+      // crashes on their node data. Reset on every queued render to avoid
+      // leaking this choice into the next diagram.
+      mermaid.mermaidAPI.updateSiteConfig({ layout: parsed.diagramType === 'mindmap' ? 'cose-bilkent' : 'elk' });
       const { svg } = await mermaid.render(`diagram-${++renderCounter}`, renderSource);
+      let treeRoot: TreeNode | undefined;
+      if (parsed.diagramType === 'treeView') {
+        const diagram = await mermaid.mermaidAPI.getDiagramFromText(renderSource);
+        treeRoot = (diagram.db as unknown as { getRoot(): TreeNode }).getRoot();
+      }
+      let blockGrid: { blocks: GridBlock[]; edges: GridEdge[]; columns: number } | undefined;
+      if (parsed.diagramType === 'block') {
+        const diagram = await mermaid.mermaidAPI.getDiagramFromText(renderSource);
+        const db = diagram.db as unknown as { getBlocks(): GridBlock[]; getEdges(): GridEdge[]; getColumns(id: string): number };
+        blockGrid = { blocks: db.getBlocks(), edges: db.getEdges(), columns: db.getColumns('root') };
+      }
       if (!el.isConnected) return;
       // Defense in depth: strip navigation and external-resource attributes from SVG.
       svgRoot.innerHTML = DOMPurify.sanitize(svg, {
@@ -363,7 +386,7 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
         FORBID_TAGS: ['a', 'image', 'foreignObject', 'script', 'iframe'],
         FORBID_ATTR: ['href', 'xlink:href', 'src', 'onload', 'onclick']
       });
-      svgRoot.querySelector('svg')?.setAttribute('data-presentation', isFlowchart ? 'flowchart' : parsed.diagramType.startsWith('state') ? 'state' : 'other');
+      svgRoot.querySelector('svg')?.setAttribute('data-presentation', isFlowchart ? 'flowchart' : parsed.diagramType.startsWith('state') ? 'state' : parsed.diagramType === 'block' ? 'block' : 'other');
       for (const node of svgRoot.querySelectorAll('*')) {
         for (const attr of Array.from(node.attributes)) {
           if (/(?:https?:|file:|data:|@import|javascript:)/i.test(attr.value)) node.removeAttribute(attr.name);
@@ -385,24 +408,40 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
       }
       const svgElement = svgRoot.querySelector('svg');
       if (svgElement) {
+        if (treeRoot) {
+          const tree = presentTree(svgElement, treeRoot, diagramFontSize, () => {
+            fitters.get(block.id)?.(); ensureDiagramContrast(svgElement); refreshFind();
+          });
+          if (tree) {
+            drawing.classList.add('tree-drawing');
+            const controls = document.createElement('div'); controls.className = 'tree-controls';
+            controls.setAttribute('role', 'group'); controls.setAttribute('aria-label', 'Tree controls');
+            controls.append(button('Expand all', tree.expandAll), button('Collapse all', tree.collapseAll));
+            body.prepend(controls);
+          }
+        }
+        if (blockGrid) presentBlockGrid(svgElement, blockGrid.blocks, blockGrid.edges, blockGrid.columns, diagramFontSize);
         if ((parsed.diagramType.startsWith('state') || isFlowchart) && /^\s*(?:direction|flowchart|graph)\s+LR\s*;?\s*$/m.test(renderSource)) arrangeGraphBranch(svgElement);
         polishDiagram(svgElement);
         const fit = () => {
           const bounds = svgElement.viewBox.baseVal;
           if (!bounds.width || !bounds.height) return;
           // Never upscale a small SVG merely to fill the panel or fullscreen.
-          const width = Math.min(bounds.width, Math.max(100, body.clientWidth - canvasPadding * 2), placeholder ? Math.max(100, body.clientHeight - canvasPadding * 2) * bounds.width / bounds.height : Infinity);
-          if (svgElement.style.width === `${width}px`) return;
+          const controlsHeight = body.querySelector<HTMLElement>('.tree-controls')?.offsetHeight ?? 0;
+          const width = Math.min(bounds.width, Math.max(100, body.clientWidth - canvasPadding * 2), placeholder ? Math.max(100, body.clientHeight - controlsHeight - canvasPadding * 2) * bounds.width / bounds.height : Infinity);
+          const height = `${Math.max(160, Math.min(12000, bounds.height * width / bounds.width + canvasPadding * 2 + controlsHeight))}px`;
+          if (svgElement.style.width === `${width}px` && (placeholder || body.style.height === height)) return;
           const anchor = Array.from(root.querySelectorAll<HTMLElement>('[data-id]')).find(node => node.getBoundingClientRect().bottom > 0);
           const top = anchor?.getBoundingClientRect().top ?? 0;
           svgElement.style.width = `${width}px`;
           svgElement.style.height = 'auto';
           // Both modes retain the same footprint. Tall diagrams scroll with the
           // document instead of being squeezed into a small fixed viewport.
-          if (!placeholder) body.style.height = `${Math.max(160, Math.min(12000, bounds.height * width / bounds.width + canvasPadding * 2))}px`;
+          if (!placeholder) body.style.height = height;
           if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - top);
         };
         fit(); fitters.set(block.id, fit);
+        ensureDiagramContrast(svgElement);
       }
       el.dataset.rendered = 'true'; refreshFind();
       download.disabled = false;

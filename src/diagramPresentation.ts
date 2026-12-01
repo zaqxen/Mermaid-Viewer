@@ -3,14 +3,16 @@
  */
 export function polishDiagram(svg: SVGSVGElement) {
   for (const marker of svg.querySelectorAll<SVGMarkerElement>('marker')) {
-    if (!/(?:pointStart|pointEnd|stateDiagram-barbEnd)$/.test(marker.id)) continue;
+    const ordinaryC4 = svg.getAttribute('aria-roledescription') === 'c4' && /-(?:arrowhead|arrowend)$/.test(marker.id);
+    if (!ordinaryC4 && !/(?:pointStart|pointEnd|stateDiagram-barbEnd)$/.test(marker.id)) continue;
     marker.setAttribute('viewBox', '0 0 10 10');
-    marker.setAttribute('refX', '9'); marker.setAttribute('refY', '5');
+    const reverse = ordinaryC4 && marker.id.endsWith('-arrowend');
+    marker.setAttribute('refX', reverse ? '1' : '9'); marker.setAttribute('refY', '5');
     marker.setAttribute('markerWidth', '10'); marker.setAttribute('markerHeight', '10');
     marker.setAttribute('markerUnits', 'userSpaceOnUse'); marker.setAttribute('orient', 'auto-start-reverse');
     marker.setAttribute('data-standard-arrow', 'true');
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M1,1 L9,5 L1,9');
+    path.setAttribute('d', reverse ? 'M9,1 L1,5 L9,9' : 'M1,1 L9,5 L1,9');
     marker.replaceChildren(path);
   }
   for (const path of svg.querySelectorAll<SVGPathElement>('path[data-edge="true"][data-points]')) {
@@ -27,5 +29,42 @@ export function polishDiagram(svg: SVGSVGElement) {
         path.setAttribute('d', `M${first.x},${first.y}L${last.x},${last.y}`);
       }
     } catch { /* Unknown renderer metadata keeps the original route. */ }
+  }
+  if (svg.getAttribute('aria-roledescription') === 'c4') {
+    for (const group of svg.querySelectorAll<SVGGElement>('g')) {
+      const lines = Array.from(group.querySelectorAll<SVGGraphicsElement>(':scope > line, :scope > path'));
+      const texts = Array.from(group.querySelectorAll<SVGTextElement>(':scope > text'));
+      if (lines.length !== texts.length || group.closest('defs, marker')) continue;
+      for (const [index, line] of lines.entries()) {
+        const text = texts[index];
+        if (line instanceof SVGPathElement) {
+          const midpoint = line.getPointAtLength(line.getTotalLength() / 2);
+          text.setAttribute('x', String(midpoint.x)); text.setAttribute('y', String(midpoint.y - 12));
+        } else if (line instanceof SVGLineElement) {
+          text.setAttribute('x', String((line.x1.baseVal.value + line.x2.baseVal.value) / 2));
+          text.setAttribute('y', String((line.y1.baseVal.value + line.y2.baseVal.value) / 2 - 12));
+        }
+      }
+    }
+  }
+  // Move unboxed edge text off a connector only when the line crosses it.
+  for (const label of svg.querySelectorAll<SVGGElement>('.edgeLabel')) {
+    const id = label.querySelector('[data-id]')?.getAttribute('data-id');
+    const path = Array.from(svg.querySelectorAll<SVGPathElement>('path[data-edge]')).find(path => id && (path.dataset.id === id || path.dataset.id?.endsWith(id)));
+    const text = label.querySelector<SVGTextElement>('text');
+    if (!path || !text || !text.textContent?.trim()) continue;
+    const bounds = text.getBoundingClientRect(), matrix = path.getScreenCTM();
+    if (!matrix) continue;
+    const length = path.getTotalLength();
+    for (let i = 1; i < 40; i++) {
+      const distance = length * i / 40, point = path.getPointAtLength(distance);
+      const screen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+      if (screen.x < bounds.left - 2 || screen.x > bounds.right + 2 || screen.y < bounds.top - 2 || screen.y > bounds.bottom + 2) continue;
+      const next = path.getPointAtLength(Math.min(length, distance + 1));
+      const size = text.getBBox();
+      const vertical = Math.abs(next.y - point.y) > Math.abs(next.x - point.x);
+      label.setAttribute('transform', (label.getAttribute('transform') ?? '') + ` translate(${vertical ? size.width / 2 + 12 : 0},${vertical ? 0 : -size.height - 4})`);
+      break;
+    }
   }
 }

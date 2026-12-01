@@ -25,9 +25,10 @@ Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, de
 | Table correction | Automatically render recognizable pipe tables with accidental blank lines between headers, separators, or matching data rows. Supports LF, CRLF, and whitespace-only gaps; your source file stays unchanged. |
 | Table controls | Click a column header to sort ascending or descending. Drag its right edge to resize, or focus the resize handle and use Left/Right arrows. Hover over a table to show the upper-right compact toggle for smaller padding and text. Words stay intact; wide tables scroll horizontally. These controls affect only the preview. |
 | Pie and XY charts | View pastel pie slices with dark percentage labels. XY bars follow your selected diagram colour while lines stay neutral. |
+| Interactive treeView | Follow connected branches with file/folder icons and right/down chevrons. Click a chevron to expand or collapse a branch; hover or use keyboard focus for Expand all / Collapse all. |
 | Remembered preferences | Keep your theme, colour, and Mono choices across previews and restarts. |
 | Pan, zoom, and fullscreen | Drag diagrams, use Ctrl+wheel or +/−/0, and expand a chart. Escape leaves fullscreen. |
-| Download as image | Hover over a diagram and choose **⋯ → Download as image** for a complete transparent PNG. |
+| Download as image | Hover over a diagram and choose **⋯ → Download as image** for a transparent PNG. TreeView exports its currently visible branches. |
 | Copy as Code | Copy original Mermaid code without the Markdown fences. |
 | Default / Mono switch | Toggle between the default font and monospace text and tables using SF Mono, Menlo, Monaco, Consolas, Liberation Mono, Courier New, or the available monospace fallback. |
 | Automatic and manual refresh | Refresh automatically when the file changes, including updates saved by another app. Choose **Reload** in Appearance to refresh manually; unsaved editor changes take precedence. |

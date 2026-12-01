@@ -1,3 +1,11 @@
+## 0.1.29 — interactive treeView and diagram rendering — 1 December 2026
+
+- Typecheck, production build and all 18 Node tests passed. The full Chromium suite passed 78 checks; one optional local cleanup-sample test was skipped because that local file is absent.
+- Tree checks cover always-visible right/down chevrons, hover/focus-only bulk buttons, touch controls, individual and bulk expansion, keyboard use, height updates, fullscreen, visible-branch PNG export and the copy bridge. Light/Dark screenshots were reviewed during implementation.
+- All 41 gallery samples rendered with nonzero bounds and unchanged source. Gallery checks exercise Light/Dark themes, selected contrast and connector-marker rules, plus PNG export for block, C4 context, Cynefin, mindmap and treeView samples.
+- Mindmaps render between flowcharts and trees without leaking their force-layout choice. Larger block architecture and existing diagram, Markdown, appearance and interaction regressions passed.
+- Native installed-extension behavior and Marketplace publishing are outside this release verification. Gallery checks do not certify every diagram label or pixel; sample-specific limitations remain documented in `samples/diagrams/README.md`.
+
 ## Standard checkbox states — 28 November 2026
 
 - Updated read-only task markers to Unicode ☐ / ☑ for `[ ]` / `[x]` and `[X]`. Removed partial `[-]` recognition; it remains literal text. Raw HTML stays escaped.

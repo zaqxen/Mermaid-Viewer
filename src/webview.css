@@ -49,6 +49,14 @@ button:focus-visible, .viewport:focus-visible { outline: 2px solid var(--vscode-
 .card-body { height: 360px; position: relative; }
 .viewport { height: 100%; width: 100%; margin: 0; overflow: hidden; cursor: grab; background: var(--diagram-bg); color:var(--diagram-text); touch-action: none; }
 .viewport:active { cursor: grabbing; }
+.tree-controls { display:flex; justify-content:flex-end; gap:8px; padding:8px 86px 8px 12px; border-bottom:1px solid var(--preview-border); background:var(--diagram-bg); }
+.diagram-card { --tree-control-opacity:0; --tree-control-pointer:none; }
+.diagram-card:hover, .diagram-card:focus-within { --tree-control-opacity:1; --tree-control-pointer:auto; }
+.tree-controls button { opacity:var(--tree-control-opacity); pointer-events:var(--tree-control-pointer); }
+@media (hover:none) { .diagram-card { --tree-control-opacity:1; --tree-control-pointer:auto; } }
+.card-body:has(> .tree-controls) { display:flex; flex-direction:column; }
+.card-body:has(> .tree-controls) > .viewport { flex:1; min-height:0; }
+.drawing.tree-drawing { justify-content:flex-start; }
 .drawing { transform-origin: 50% 0; padding: 24px; width: 100%; display: flex; justify-content: center; }
 .diagram-placeholder { margin: 20px 0; }
 .diagram-card.is-fullscreen { position: fixed; inset: 0; margin: 0; border: 0; border-radius: 0; z-index: 1000; height: 100vh; }

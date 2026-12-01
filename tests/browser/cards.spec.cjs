@@ -26,6 +26,94 @@ async function openOptions(page) {
   const toggle = page.getByRole('button', { name: 'More preview options' });
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
 }
+
+test('mindmap layout stays isolated between tree and flowchart renders', async ({ page }) => {
+  await setup(page);
+  const source = [
+    'mindmap\n  root((First))\n    One\n    Two',
+    'flowchart LR\n  A[Start] --> B[Done]',
+    'treeView-beta\n  "Project/"\n    "src/"\n      "a long filename with spaces.ts"\n    "docs/"\n      "README.md"',
+    'mindmap\n  root((Last))\n    Three\n    Four'
+  ].map(diagram => '```mermaid\n' + diagram + '\n```').join('\n\n');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(4);
+  await expect(page.locator('[data-rendered="error"]')).toHaveCount(0);
+  const tree = page.locator('.diagram-card').nth(2);
+  await expect(tree.locator('.tree-row')).toHaveCount(5);
+  await expect(tree.locator('.treeView-node-label')).toContainText(['Project', 'src', 'a long filename with spaces.ts', 'docs', 'README.md']);
+  const drawing = tree.locator('.drawing');
+  const branchToggle = tree.getByRole('button', { name: 'Collapse src', exact: true });
+  const expandAll = tree.getByRole('button', { name: 'Expand all', exact: true });
+  await page.mouse.move(0, 0);
+  await expect(branchToggle).toHaveCSS('opacity', '1');
+  await expect(branchToggle.locator('.tree-toggle-mark')).toHaveAttribute('d', 'M-4,-2L0,2L4,-2');
+  await expect(expandAll).toHaveCSS('opacity', '0');
+  await tree.hover();
+  await expect(branchToggle).toHaveCSS('opacity', '1');
+  await expect(expandAll).toHaveCSS('opacity', '1');
+  await page.mouse.move(0, 0);
+  await expect(branchToggle).toHaveCSS('opacity', '1');
+  await expect(expandAll).toHaveCSS('opacity', '0');
+  await expandAll.focus();
+  await expect(branchToggle).toHaveCSS('opacity', '1');
+  await expect(expandAll).toHaveCSS('opacity', '1');
+  await branchToggle.focus();
+  await expect(branchToggle).toHaveCSS('opacity', '1');
+  const bounds = () => drawing.locator('svg').first().evaluate(svg => ({ width: svg.viewBox.baseVal.width, height: svg.viewBox.baseVal.height }));
+  const expanded = await bounds();
+  const bodyHeight = await tree.locator('.card-body').evaluate(el => el.offsetHeight);
+  await tree.getByRole('button', { name: 'Collapse docs', exact: true }).click();
+  expect((await bounds()).width).toBe(expanded.width);
+  expect(await tree.locator('.card-body').evaluate(el => el.offsetHeight)).toBeLessThan(bodyHeight);
+  await tree.getByRole('button', { name: 'Expand docs', exact: true }).press('ArrowRight');
+  await expect(tree.locator('.tree-row:visible')).toHaveCount(5);
+  const transform = await drawing.evaluate(el => el.style.transform);
+  await tree.getByRole('button', { name: 'Collapse src', exact: true }).click();
+  await expect(tree.getByRole('button', { name: 'Expand src', exact: true }).locator('.tree-toggle-mark')).toHaveAttribute('d', 'M-2,-4L2,0L-2,4');
+  await expect(tree.locator('.tree-row:visible')).toHaveCount(4);
+  await expect(tree.locator('.tree-connector')).toHaveCount(3);
+  expect((await bounds()).height).toBeLessThan(expanded.height);
+  expect(await drawing.evaluate(el => el.style.transform)).toBe(transform);
+  await tree.getByRole('button', { name: 'Expand src', exact: true }).press('Enter');
+  await expect(tree.locator('.tree-row:visible')).toHaveCount(5);
+  await tree.getByRole('button', { name: 'Collapse all', exact: true }).click();
+  await expect(tree.locator('.tree-row:visible')).toHaveCount(1);
+  await tree.getByRole('button', { name: 'Expand Project', exact: true }).click();
+  await expect(tree.locator('.tree-row:visible')).toHaveCount(3);
+  await tree.getByRole('button', { name: 'Expand all', exact: true }).click();
+  await expect(tree.locator('.tree-row:visible')).toHaveCount(5);
+  expect(await bounds()).toEqual(expanded);
+  await tree.hover();
+  await tree.getByRole('button', { name: 'Show chart in full screen' }).click();
+  await expect(tree.locator('.tree-row:visible')).toHaveCount(5);
+  await tree.getByRole('button', { name: 'Collapse src', exact: true }).press(' ');
+  await expect(tree.locator('.tree-row:visible')).toHaveCount(4);
+  await page.keyboard.press('Escape');
+  await menu(tree);
+  await tree.getByRole('menuitem', { name: 'Download as image', exact: true }).click();
+  await page.waitForFunction(() => window.messages.some(message => message.type === 'download'));
+  const png = Buffer.from(await page.evaluate(() => window.messages.find(message => message.type === 'download').data), 'base64');
+  expect(png.readUInt32BE(20)).toBeLessThan(Math.ceil(expanded.height * 2));
+  await menu(tree);
+  await tree.getByRole('menuitem', { name: 'Copy as Code', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.messages.filter(message => message.type === 'copy').length)).toBe(1);
+});
+test.describe('tree controls on touch devices', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test('tree buttons stay visible without hover', async ({ page }) => {
+    await setup(page);
+    const source = '```mermaid\ntreeView-beta\n  "Project/"\n    "README.md"\n```';
+    await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+    await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+    const tree = page.locator('.diagram-card');
+    await expect(tree.getByRole('button', { name: 'Expand all', exact: true })).toHaveCSS('opacity', '1');
+    const toggle = tree.getByRole('button', { name: 'Collapse Project', exact: true });
+    await expect(toggle).toHaveCSS('opacity', '1');
+    await toggle.tap();
+    await expect(tree.locator('.tree-row:visible')).toHaveCount(1);
+  });
+});
+
 async function menu(card) {
   const page = card.page();
   const options = page.getByRole('dialog', { name: 'Preview options' });
@@ -322,7 +410,7 @@ test('non-flowchart diagram palettes also follow light and dark themes', async (
   const source = '```mermaid\nerDiagram\n COMPANY ||--o{ USER : employs\n COMPANY {\n string name\n }\n USER {\n string name\n }\n```';
   await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
   await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
-  const fills = () => page.locator('.drawing svg rect').evaluateAll(rects => rects.map(rect => getComputedStyle(rect).fill));
+  const fills = () => page.locator('.drawing svg .outer-path path[fill]').evaluateAll(paths => paths.map(path => getComputedStyle(path).fill));
   expect(await fills()).toContain('rgb(69, 71, 75)');
   await openOptions(page);
   await page.getByRole('button', { name: 'Light theme' }).click();
@@ -575,6 +663,52 @@ test('optional local cleanup sample renders every table row without changing the
   await expect(last.getByRole('cell').first()).toHaveText(ids.at(-1));
   await page.screenshot({ path: 'artifacts/local-cleanup-table-bottom.png' });
   expect(fs.readFileSync(fixture).equals(bytes)).toBe(true);
+});
+
+test('block architecture preserves grid, invisible anchors and themed rounded boxes', async ({ page }) => {
+  await setup(page);
+  const fixture = fs.readFileSync('samples/block-architecture.md', 'utf8');
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(fixture));
+  const card = page.locator('.diagram-card');
+  await expect(card).toHaveAttribute('data-rendered', 'true');
+  await expect(card.locator('.drawing svg')).toContainText('EXTERNAL SERVICES');
+  const svg = card.locator('.drawing svg');
+  await expect(svg).toHaveAttribute('data-block-grid', 'compact');
+  await expect(svg.locator('[data-block-role="hidden"]')).toHaveCount(3);
+  for (const hidden of await svg.locator('[data-block-role="hidden"]').all()) await expect(hidden).toHaveCSS('opacity', '0');
+  const nodes = await svg.locator('.node').evaluateAll(nodes => Object.fromEntries(nodes.map(node => {
+    const id = node.id.slice(node.ownerSVGElement.id.length + 1), rect = node.querySelector(':scope > rect');
+    const transform = node.transform.baseVal.consolidate().matrix;
+    return [id, { x: transform.e, y: transform.f, w: rect.width.baseVal.value, h: rect.height.baseVal.value, text: node.textContent }];
+  })));
+  expect(nodes.FRONTEND.y).toBeCloseTo(nodes.BACKEND.y); expect(nodes.BACKEND.y).toBeCloseTo(nodes.MONGODB.y);
+  expect(nodes.INGRESS.x).toBeCloseTo(nodes.BACKEND.x); expect(nodes.INGRESS.y).toBeGreaterThan(nodes.BACKEND.y);
+  expect(nodes.PLATFORM.x).toBeCloseTo(nodes.EXTERNAL.x); expect(nodes.PLATFORM.w).toBeCloseTo(nodes.EXTERNAL.w);
+  expect(nodes.PLATFORM_TITLE.x).toBeCloseTo(nodes.PLATFORM.x); expect(nodes.EXTERNAL_TITLE.x).toBeCloseTo(nodes.EXTERNAL.x);
+  expect(nodes.EXTERNAL.y - nodes.EXTERNAL.h / 2 - nodes.PLATFORM.y - nodes.PLATFORM.h / 2).toBeLessThan(100);
+  await expect(svg.locator('[id$="-PLATFORM_TITLE"] tspan')).toHaveCount(1);
+  expect(await svg.locator('.node.component > rect').first().evaluate(rect => parseFloat(getComputedStyle(rect).rx))).toBeGreaterThan(0);
+  const colours = [];
+  for (const theme of ['Light', 'Dark']) {
+    await openOptions(page); await page.getByRole('button', { name: theme + ' theme', exact: true }).click();
+    const colour = await svg.locator('.node.component > rect').first().evaluate(rect => ({ fill: getComputedStyle(rect).fill, expected: getComputedStyle(rect).getPropertyValue('--diagram-node-fill').trim() }));
+    const expected = colour.expected.startsWith('#') ? 'rgb(' + colour.expected.slice(1).match(/../g).map(part => parseInt(part, 16)).join(', ') + ')' : colour.expected;
+    expect(colour.fill).toBe(expected); colours.push(colour.fill);
+    await expect(svg.locator('.node.component tspan').first()).not.toHaveCSS('fill', 'rgb(229, 191, 117)');
+  }
+  expect(colours[0]).not.toBe(colours[1]);
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: 'artifacts/block-architecture.png', fullPage: true });
+  fs.writeFileSync('artifacts/block-architecture.svg', await card.locator('.drawing svg').evaluate(svg => svg.outerHTML));
+  await menu(card); await card.getByRole('menuitem', { name: 'Download as image' }).click();
+  await page.waitForFunction(() => window.messages.some(m => m.type === 'download'));
+  const png = Buffer.from(await page.evaluate(() => window.messages.find(m => m.type === 'download').data), 'base64');
+  expect(png.subarray(0, 8)).toEqual(Buffer.from([137,80,78,71,13,10,26,10]));
+  fs.writeFileSync('artifacts/block-architecture-export.png', png);
+  expect(fs.readFileSync('samples/block-architecture.md', 'utf8')).toBe(fixture);
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument('```mermaid\nblock-beta\n columns 2\n A(("Circle")) B["Box"]\n A --> B\n```'));
+  await expect(page.locator('.diagram-card')).toHaveAttribute('data-rendered', 'true');
+  await expect(page.locator('.drawing svg')).not.toHaveAttribute('data-block-grid', 'compact');
 });
 
 test('state architecture labels use explicit line breaks in preview and PNG while copy stays exact', async ({ page }) => {
