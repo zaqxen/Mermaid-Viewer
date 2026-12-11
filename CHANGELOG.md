@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.1.30
+
+- Improve Markdown readability in Light and Dark themes with explicit inline-code, code-block, link, quote, heading and separator colours.
+- Double-click a table column resize handle to fit its minimum content width, or press Enter on the focused handle. Respect the current font, compact padding and unbroken words while preserving the existing 60px minimum.
+- Keep neighbouring column widths stable when resizing and keep the compact toggle aligned with a narrower table's right edge, or the visible right edge of an overflowing table.
+
 ## 0.1.29
 
 - Render treeView as an interactive indented tree with file/folder icons, connected branch lines and always-visible right/down chevrons. Support individual branches, keyboard controls, and Expand all / Collapse all on hover or keyboard focus; keep controls visible on touch devices.

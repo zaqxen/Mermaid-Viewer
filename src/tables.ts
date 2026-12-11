@@ -11,6 +11,12 @@ export function enhanceTables(root: HTMLElement, changed: () => void) {
       compact.setAttribute('aria-pressed', String(table.classList.toggle('is-compact'))); changed();
     });
     frame.append(compact);
+    const positionToggle = new ResizeObserver(() => {
+      if (!frame.isConnected) { positionToggle.disconnect(); return; }
+      const visibleWidth = Math.min(table.offsetWidth, scroll.clientWidth);
+      compact.style.right = Math.max(4, frame.clientWidth - visibleWidth + 4) + 'px';
+    });
+    positionToggle.observe(table); positionToggle.observe(scroll);
     const headers = Array.from(table.tHead.rows[0].cells);
     const columns = document.createElement('colgroup');
     headers.forEach(() => columns.append(document.createElement('col'))); table.prepend(columns);
@@ -38,11 +44,27 @@ export function enhanceTables(root: HTMLElement, changed: () => void) {
       handle.addEventListener('focus', () => handle.setAttribute('aria-valuenow', String(Math.round(header.getBoundingClientRect().width))));
       const resize = (width: number) => {
         const widths = headers.map(cell => cell.getBoundingClientRect().width);
+        const border = table.getBoundingClientRect().width - widths.reduce((sum, value) => sum + value, 0);
         widths[index] = Math.max(60, width);
         Array.from(columns.children).forEach((col, i) => (col as HTMLElement).style.width = widths[i] + 'px');
-        table.style.width = widths.reduce((sum, value) => sum + value, 0) + 'px';
+        table.style.width = widths.reduce((sum, value) => sum + value, border) + 'px';
         handle.setAttribute('aria-valuenow', String(Math.round(widths[index]))); changed();
       };
+      const autoFit = () => {
+        // Let the browser measure intrinsic minimum widths, including font,
+        // padding, inline formatting, the sort indicator, and unbroken words.
+        const probe = document.createElement('div'); probe.className = 'prose';
+        probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;width:0';
+        const copy = table.cloneNode(true) as HTMLTableElement;
+        copy.removeAttribute('id'); copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+        copy.style.width = '1px'; copy.style.minWidth = '0'; copy.style.maxWidth = 'none';
+        copy.querySelectorAll<HTMLElement>('col').forEach(col => col.style.removeProperty('width'));
+        probe.append(copy); document.body.append(probe);
+        try { resize(Math.ceil(copy.tHead!.rows[0].cells[index].getBoundingClientRect().width)); }
+        finally { probe.remove(); }
+      };
+      handle.title = 'Drag to resize; double-click to fit minimum width. Enter also auto-fits.';
+      handle.addEventListener('dblclick', event => { event.preventDefault(); event.stopPropagation(); autoFit(); });
       handle.addEventListener('pointerdown', event => {
         event.preventDefault(); event.stopPropagation();
         const start = event.clientX, width = header.getBoundingClientRect().width;
@@ -52,6 +74,7 @@ export function enhanceTables(root: HTMLElement, changed: () => void) {
         handle.addEventListener('pointermove', move); handle.addEventListener('lostpointercapture', stop);
       });
       handle.addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); autoFit(); return; }
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         event.preventDefault(); resize(header.getBoundingClientRect().width + (event.key === 'ArrowRight' ? 20 : -20));
       });

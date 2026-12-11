@@ -24,11 +24,18 @@ main { max-width: 1100px; margin: 0 auto; }
 .document-actions button[aria-pressed="true"] { border-color:var(--diagram-text); background:var(--control-hover); }
 .document-actions button:disabled { cursor:default; }
 .prose { overflow-wrap: anywhere; }
+.prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6, .prose strong, .prose em, .prose del { color:inherit; }
 .prose pre { overflow: auto; padding: 16px; background: var(--preview-code); }
+.prose code { color:var(--preview-code-text); background:var(--preview-code); border-radius:3px; padding:2px 4px; }
+.prose pre code { padding:0; background:transparent; }
+.prose blockquote { color:var(--preview-fg); border-left:3px solid var(--preview-muted); margin-left:0; padding-left:16px; }
+.prose hr { border:0; border-top:1px solid var(--preview-muted); }
+:root { --preview-code-text:#f0d08a; --preview-link:#9acaff; --preview-muted:#aeb4bd; }
+:root[data-theme="light"] { --preview-code-text:#713f12; --preview-link:#164e8c; --preview-muted:#626d7c; }
 .prose table { width:100%; border-collapse:collapse; margin:16px 0; } .prose td, .prose th { border:1px solid var(--preview-border); padding:8px 12px; text-align:left; }
 .prose th { background:var(--preview-bg); color:var(--diagram-text); border:0; border-top:3px solid var(--diagram-node-border); border-bottom:3px solid var(--diagram-node-border); }
 .prose tbody tr:nth-child(odd) { background:var(--diagram-node-fill); color:var(--diagram-text); }
-.prose [data-file-link], .prose [data-external-link] { color:var(--diagram-text); text-decoration:underline; cursor:pointer; }
+.prose [data-file-link], .prose [data-external-link] { color:var(--preview-link); text-decoration:underline; cursor:pointer; }
 .markdown-link { text-decoration: underline; }
 .diagram-card { position: relative; border: 1px solid var(--preview-border); border-radius: 12px; margin: 20px 0; overflow: hidden; background: var(--diagram-bg); }
 button { font: inherit; color: inherit; background: var(--control-bg); border: 1px solid transparent; border-radius: 6px; padding: 4px 10px; cursor: pointer; }

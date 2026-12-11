@@ -73,7 +73,7 @@ To choose or change your default viewer, right-click a Markdown file and select 
 
 Words stay intact in table headers and cells. Text can wrap between words; wide tables scroll horizontally within the preview.
 
-Click a column header to sort ascending, then click again to sort descending. The arrow shows the current direction; numbers such as 2 and 10 sort naturally. Drag the right edge of a header to resize its column. Keyboard users can focus the resize handle and press **Left** or **Right** to adjust the width.
+Click a column header to sort ascending, then click again to sort descending. The arrow shows the current direction; numbers such as 2 and 10 sort naturally. Drag the right edge of a header to resize its column. Double-click that edge to fit the minimum width required by the header and cell contents (at least 60px), allowing text to wrap between words. Keyboard users can focus the resize handle and press **Left** or **Right** to adjust the width, or **Enter** to auto-fit. Auto-fit uses the current font and compact-mode padding.
 
 Hover over a table, or focus one of its controls, to reveal the floating **Toggle compact table** icon at the upper right. Compact mode reduces padding and slightly reduces the text size; click again to restore the regular layout. Sorting, widths, and compact mode affect only the preview and reset when that table is rebuilt or reopened.
 

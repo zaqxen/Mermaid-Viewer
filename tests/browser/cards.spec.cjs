@@ -665,6 +665,26 @@ test('optional local cleanup sample renders every table row without changing the
   expect(fs.readFileSync(fixture).equals(bytes)).toBe(true);
 });
 
+test('Markdown code stays readable in both themes', async ({ page }) => {
+  await setup(page);
+  const source = 'The state files `deployed-revision` and `deployed-at` record the active revision. An `incomplete` marker blocks deployments. Backups contain `database.dump`, `files.tar.gz`, and `SHA256SUMS`.\n\n> Review before deployment.\n\n[Documentation](https://example.com)\n\n| File | Status |\n| --- | --- |\n| backup | Ready |\n\n```mermaid\nflowchart LR\n A[Backup] --> B[Review]\n```';
+  await page.evaluate(blocks => window.postMessage({ type: 'document', blocks }, '*'), parseDocument(source));
+  await expect(page.locator('[data-rendered="true"]')).toHaveCount(1);
+  for (const theme of ['Light', 'Dark']) {
+    await openOptions(page); await page.getByRole('button', { name: theme + ' theme', exact: true }).click();
+    const contrast = await page.locator('.prose code').first().evaluate(code => {
+      const rgb = colour => colour.match(/[\d.]+/g).slice(0, 3).map(Number);
+      const luminance = colour => rgb(colour).map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4).reduce((s, n, i) => s + n * [.2126, .7152, .0722][i], 0);
+      const style = getComputedStyle(code), a = luminance(style.color), b = luminance(style.backgroundColor);
+      return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+    await page.screenshot({ path: `artifacts/markdown-readability-${theme.toLowerCase()}.png`, fullPage: true });
+  }
+  await openOptions(page);
+  await expect(page.getByRole('button', { name: 'Open in Browser', exact: true })).toHaveCount(0);
+});
+
 test('block architecture preserves grid, invisible anchors and themed rounded boxes', async ({ page }) => {
   await setup(page);
   const fixture = fs.readFileSync('samples/block-architecture.md', 'utf8');
@@ -837,14 +857,35 @@ test('table sorting, column resizing and compact mode preserve content without w
   const draggedWidth = (await header.boundingBox()).width;
   await page.keyboard.press('ArrowRight');
   expect((await header.boundingBox()).width).toBeGreaterThan(draggedWidth);
+  const expandedWidth = (await header.boundingBox()).width;
+  const neighbour = table.locator('th').nth(1);
+  const neighbourWidth = (await neighbour.boundingBox()).width;
+  await handle.dblclick();
+  const fittedWidth = (await header.boundingBox()).width;
+  expect(fittedWidth).toBeLessThan(expandedWidth - 50);
+  expect(fittedWidth).toBeGreaterThanOrEqual(60);
+  expect((await neighbour.boundingBox()).width).toBeCloseTo(neighbourWidth, 0);
+  expect(await table.locator('tbody td:first-child').evaluateAll(cells => cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1))).toBe(true);
+  expect(await values()).toEqual(['10', '2', '1']);
+  await expect(header).toHaveAttribute('aria-sort', 'none');
+  await handle.focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  expect((await header.boundingBox()).width).toBeCloseTo(fittedWidth, 0);
   const compact = page.getByRole('button', { name: 'Toggle compact table' });
   await table.hover();
+  await expect.poll(async () => {
+    const box = await compact.boundingBox(), tableBox = await table.boundingBox();
+    return Math.abs(box.x + box.width + 4 - tableBox.x - tableBox.width);
+  }).toBeLessThan(2);
   const before = await table.locator('td').first().evaluate(el => ({ padding: parseFloat(getComputedStyle(el).paddingTop), font: parseFloat(getComputedStyle(el).fontSize) }));
   await compact.click();
   await expect(compact).toHaveAttribute('aria-pressed', 'true');
   const after = await table.locator('td').first().evaluate(el => ({ padding: parseFloat(getComputedStyle(el).paddingTop), font: parseFloat(getComputedStyle(el).fontSize), wrap: getComputedStyle(el).overflowWrap, word: getComputedStyle(el).wordBreak }));
   expect(after.padding).toBeLessThan(before.padding); expect(after.font).toBeLessThan(before.font);
   expect(after.wrap).toBe('normal'); expect(after.word).toBe('normal');
+  await handle.dblclick();
+  expect((await header.boundingBox()).width).toBeLessThan(fittedWidth);
+  expect(await table.locator('tbody td:first-child').evaluateAll(cells => cells.every(cell => cell.scrollWidth <= cell.clientWidth + 1))).toBe(true);
   await compact.click(); await expect(compact).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('Control+f');
   await page.getByRole('textbox', { name: 'Find in preview' }).fill('Count');
