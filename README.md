@@ -19,6 +19,7 @@ Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, de
 | Feature | What you can do |
 | --- | --- |
 | Markdown and Mermaid | Read text, tables, and interactive diagrams together. Open raw `.mmd` and `.mermaid` files without Markdown fences; diagram support depends on the bundled Mermaid renderer. |
+| Flowchart labels | Read labels inline on their arrows, including return paths and loops. Long labels wrap on vertical arrows. |
 | Appearance | Choose Auto, Dark, or Light in the compact **⋯** menu. |
 | Diagram and table colours | Click Black, Gray, White, Blue, Green, Orange, Red, or Purple swatches in two rows of four for immediate changes. Colours also apply to PNG exports; custom classDef styles remain intact. |
 | Task checkboxes | Read checked and unchecked task markers in lists or standalone lines. Checkboxes are read-only; edit the source to change them. |

@@ -1,3 +1,51 @@
+// Wrap rendered words before measuring the gap in the edge. Keep Mermaid's
+// original spans so formatting, text search and exported SVG text stay intact.
+function wrapVerticalLabel(svg: SVGSVGElement, path: SVGPathElement, text: SVGTextElement) {
+  const edge = path.getBoundingClientRect();
+  const bounds = text.getBoundingClientRect();
+  const matrix = text.getScreenCTM();
+  if (!matrix || !bounds.width || edge.height <= edge.width) return;
+  const em = parseFloat(getComputedStyle(text).fontSize) * Math.abs(matrix.a);
+  const center = bounds.left + bounds.width / 2;
+  let limit = 12 * em;
+  const nodes = Array.from(svg.querySelectorAll('g.node'), node => node.getBoundingClientRect());
+  for (const node of nodes) {
+    if (node.bottom < bounds.top - em || node.top > bounds.bottom + em) continue;
+    const clearance = Math.max(node.left - center, center - node.right);
+    if (clearance > 0) limit = Math.min(limit, 2 * (clearance - em));
+  }
+  if (bounds.width <= limit || limit <= 0) return;
+  const breaks: SVGTSpanElement[] = [];
+  for (const row of text.querySelectorAll('.text-outer-tspan')) {
+    let width = 0;
+    for (const word of row.querySelectorAll<SVGTSpanElement>('.text-inner-tspan')) {
+      const size = word.getBoundingClientRect().width;
+      if (width && width + size > limit && /^\s/.test(word.textContent ?? '')) {
+        breaks.push(word);
+        width = 0;
+      }
+      width += size;
+    }
+  }
+  if (!breaks.length) return;
+  for (const word of breaks) {
+    word.setAttribute('x', '0');
+    word.setAttribute('dy', '1.15em');
+  }
+  const wrapped = text.getBoundingClientRect();
+  const shift = (bounds.height - wrapped.height) / 2;
+  const top = wrapped.top + shift, bottom = wrapped.bottom + shift;
+  if (top < edge.top + em || bottom > edge.bottom - em ||
+      nodes.some(node => node.left < wrapped.right && node.right > wrapped.left && node.top < bottom && node.bottom > top)) {
+    for (const word of breaks) {
+      word.removeAttribute('x');
+      word.removeAttribute('dy');
+    }
+    return;
+  }
+  text.setAttribute('transform', `translate(0,${shift / matrix.d})`);
+}
+
 /** Shared SVG finishing. Preserve semantic markers (diamonds, circles, etc.)
  * and only straighten routes that are already collinear in Mermaid's layout.
  */
@@ -47,14 +95,62 @@ export function polishDiagram(svg: SVGSVGElement) {
       }
     }
   }
-  // Move unboxed edge text off a connector only when the line crosses it.
+  // Match labels to their own edge, including parallel and return routes.
+  const paths = Array.from(svg.querySelectorAll<SVGPathElement>('path[data-edge]'));
+  const byId = new Map(paths.map(path => [path.dataset.id, path]));
+  let clipIndex = 0;
   for (const label of svg.querySelectorAll<SVGGElement>('.edgeLabel')) {
     const id = label.querySelector('[data-id]')?.getAttribute('data-id');
-    const path = Array.from(svg.querySelectorAll<SVGPathElement>('path[data-edge]')).find(path => id && (path.dataset.id === id || path.dataset.id?.endsWith(id)));
+    if (!id) continue;
+    const path = byId.get(id) ?? paths.find(edge => edge.dataset.id?.endsWith(id));
     const text = label.querySelector<SVGTextElement>('text');
     if (!path || !text || !text.textContent?.trim()) continue;
+    if (svg.dataset.presentation === 'flowchart') wrapVerticalLabel(svg, path, text);
     const bounds = text.getBoundingClientRect(), matrix = path.getScreenCTM();
     if (!matrix) continue;
+    if (svg.dataset.presentation === 'flowchart') {
+      // Clip only the paint under the text,
+      // preserving the complete path for arrowheads, dashes and route tracing.
+      const inverse = matrix.inverse();
+      const start = new DOMPoint(bounds.left, bounds.top).matrixTransform(inverse);
+      const end = new DOMPoint(bounds.right, bounds.bottom).matrixTransform(inverse);
+      // Mermaid sometimes places self-loop labels above the return segment.
+      const center = new DOMPoint((start.x + end.x) / 2, (start.y + end.y) / 2);
+      const length = path.getTotalLength();
+      const samples = Math.min(160, Math.ceil(length / 2));
+      let best = Infinity, dx = 0, dy = 0;
+      for (let i = 1; i < samples; i++) {
+        const point = path.getPointAtLength(length * i / samples);
+        const distance = Math.hypot(point.x - center.x, point.y - center.y);
+        if (distance < best) {
+          best = distance; dx = point.x - center.x; dy = point.y - center.y;
+        }
+        if (best < 2) break;
+      }
+      if (best > 2 && Number.isFinite(best)) {
+        const local = label.getScreenCTM()?.inverse().multiply(matrix);
+        if (local) {
+          const shift = new DOMPoint(dx, dy, 0, 0).matrixTransform(local);
+          label.setAttribute('transform', `${label.getAttribute('transform') ?? ''} translate(${shift.x},${shift.y})`);
+          start.x += dx; start.y += dy; end.x += dx; end.y += dy;
+        }
+      }
+      const gap = Math.min(Math.abs(end.y - start.y), parseFloat(getComputedStyle(text).fontSize) * 1.2) * .25;
+      const box = path.getBBox();
+      const rect = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}Z`;
+      const outer = rect(box.x - 24, box.y - 24, box.width + 48, box.height + 48);
+      const inner = rect(start.x - gap, start.y - gap, end.x - start.x + 2 * gap, end.y - start.y + 2 * gap);
+      const clip = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
+      clip.id = `${svg.id}-label-${clipIndex++}`;
+      const cutout = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      cutout.setAttribute('clip-rule', 'evenodd');
+      cutout.setAttribute('d', outer + inner);
+      clip.append(cutout);
+      const defs = svg.querySelector('defs') ?? svg.insertBefore(document.createElementNS('http://www.w3.org/2000/svg', 'defs'), svg.firstChild);
+      defs.append(clip);
+      path.setAttribute('clip-path', `url(#${clip.id})`);
+      continue;
+    }
     const length = path.getTotalLength();
     for (let i = 1; i < 40; i++) {
       const distance = length * i / 40, point = path.getPointAtLength(distance);

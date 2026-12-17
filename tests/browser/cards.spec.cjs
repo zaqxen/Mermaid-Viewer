@@ -1122,3 +1122,71 @@ test('reverse a two-headed arrow with zoom and animation enabled', async ({page}
   await page.mouse.click(5, 5);
   await expect(page.locator('[data-route]')).toHaveCount(0);
 });
+
+test('flowchart labels stay inline with their own arrows', async ({page}) => {
+  await setup(page);
+  for (const source of [
+    'flowchart LR\n A[Open Markdown] --> B[Preview diagram] --> C{Ready to share?}\n C -->|Yes| D[Download PNG]\n C -->|Edit first| B',
+    'flowchart TD\n A -->|Continue| B\n B -.->|Retry| A',
+    'graph RL\n A -->|First| B\n A -->|Second| B',
+    'flowchart BT\n A -->|Next| B',
+    'flowchart LR\n A --> B\n B --> A\n B --> C\n C --> B\n B -->|Worker| D',
+    'flowchart LR\n A -->|Repeat| A'
+  ]) {
+    await page.evaluate(blocks => window.postMessage({type:'document',blocks},'*'), parseDocument(source, undefined, true));
+    const svg = page.locator('.drawing svg').first();
+    await expect(svg.locator('.edgeLabel text').first()).toHaveText(source.split('|')[1]);
+    const labels = await svg.evaluate(root => Array.from(root.querySelectorAll('g.edgeLabel text'), text => {
+      const id = text.closest('[data-id]').dataset.id;
+      const edge = Array.from(root.querySelectorAll('path[data-edge]')).find(p => p.dataset.id === id);
+      const box = text.getBoundingClientRect();
+      const matrix = edge.getScreenCTM();
+      let distance = Infinity;
+      for (let i = 0; i <= edge.getTotalLength(); i++) {
+        const pt = edge.getPointAtLength(i).matrixTransform(matrix);
+        distance = Math.min(distance, Math.hypot(pt.x - box.x - box.width/2, pt.y - box.y - box.height/2));
+      }
+      return { name:text.textContent, distance, clip:getComputedStyle(edge).clipPath };
+    }));
+    if (source.includes('Edit first')) {
+      await openOptions(page);
+      await page.getByRole('button', {name:'Light theme'}).click();
+      await page.keyboard.press('Escape');
+      await svg.screenshot({path:'test-results/inline-labels.png'});
+      const card = page.locator('.diagram-card').first();
+      await menu(card);
+      await card.getByRole('menuitem', {name:'Download as image'}).click();
+      await page.waitForFunction(() => window.messages.some(m => m.type === 'download'));
+      const data = await page.evaluate(() => window.messages.find(m => m.type === 'download').data);
+      fs.writeFileSync('test-results/inline-export.png', Buffer.from(data, 'base64'));
+    }
+    expect(labels.length).toBe((source.split('|').length - 1) / 2);
+    for (const label of labels) {
+      expect(label.clip).toContain('-label-');
+      expect(label.distance, label.name).toBeLessThan(3);
+    }
+  }
+});
+
+test('crowded connector wraps between nearby nodes without losing words', async ({page}) => {
+  await setup(page);
+  const source = 'flowchart TD\n A --> B --> C --> D\n D -->|Additional membership expires| E\n A --> F --> G --> H --> I[Neighboring action] --> J --> K';
+  await page.evaluate(blocks => window.postMessage({type:'document',blocks},'*'), parseDocument(source, undefined, true));
+  const label = page.locator('.edgeLabel text').first();
+  await expect(label).toHaveText('Additional membership expires');
+  await expect(page.locator('[data-rendered=true]')).toHaveCount(1);
+  const geometry = await label.evaluate(text => {
+    const box = text.getBoundingClientRect();
+    const svg = text.ownerSVGElement;
+    const edge = svg.querySelector('path[data-id="L_D_E_0"]').getBoundingClientRect();
+    const overlaps = Array.from(svg.querySelectorAll('g.node')).some(node => {
+      const r = node.getBoundingClientRect();
+      return r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top;
+    });
+    const last = text.querySelector('.text-inner-tspan:last-child').getBoundingClientRect();
+    return {overlaps, lines:last.top > box.top + box.height / 3,
+      centered:Math.abs(box.left + box.width / 2 - edge.left) < 3,
+      inside:box.top > edge.top && box.bottom < edge.bottom};
+  });
+  expect(geometry).toEqual({overlaps:false, lines:true, centered:true, inside:true});
+});

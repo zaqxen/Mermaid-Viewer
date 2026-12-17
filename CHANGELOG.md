@@ -1,5 +1,13 @@
 # Change Log
 
+## 0.1.34
+
+- Wrapped long vertical flowchart labels at word boundaries to keep them clear of nearby shapes. The original Mermaid source stays unchanged.
+
+## 0.1.33
+
+- Fixed flowchart labels floating between arrows. Text now sits in a gap on its own connector, including return arrows, parallel paths, self-loops and labelled branches.
+
 ## 0.1.32
 
 - Click a connected shape to send a glowing dot along one arrow. The destination stays highlighted until you choose the next step.

@@ -2,6 +2,8 @@
  * Work on the rendered SVG only; complex/composite graphs retain Mermaid's layout.
  */
 export function arrangeGraphBranch(svg: SVGSVGElement) {
+  // The compact hub reroutes every edge without reserving space for inline text.
+  if (svg.dataset.presentation === 'flowchart' && svg.querySelector('.edgeLabel text')) return;
   const nodes = Array.from(svg.querySelectorAll<SVGGElement>('.nodes > .node'));
   const paths = Array.from(svg.querySelectorAll<SVGPathElement>('path[data-edge="true"]'));
   if (nodes.length < 4 || paths.length < 5 || svg.querySelector('.cluster, .mbpDecision')) return;
