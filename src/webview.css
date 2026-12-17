@@ -34,7 +34,7 @@ main { max-width: 1100px; margin: 0 auto; }
 :root[data-theme="light"] { --preview-code-text:#713f12; --preview-link:#164e8c; --preview-muted:#626d7c; }
 .prose table { width:100%; border-collapse:collapse; margin:16px 0; } .prose td, .prose th { border:1px solid var(--preview-border); padding:8px 12px; text-align:left; }
 .prose th { background:var(--preview-bg); color:var(--diagram-text); border:0; border-top:3px solid var(--diagram-node-border); border-bottom:3px solid var(--diagram-node-border); }
-.prose tbody tr:nth-child(odd) { background:var(--diagram-node-fill); color:var(--diagram-text); }
+.prose tbody tr:nth-child(odd) { background:var(--diagram-base-fill); color:var(--diagram-text); }
 .prose [data-file-link], .prose [data-external-link] { color:var(--preview-link); text-decoration:underline; cursor:pointer; }
 .markdown-link { text-decoration: underline; }
 .diagram-card { position: relative; border: 1px solid var(--preview-border); border-radius: 12px; margin: 20px 0; overflow: hidden; background: var(--diagram-bg); }
@@ -112,9 +112,15 @@ th[aria-sort="descending"] .table-sort::after { content:" \25bc"; }
 }
 .animation-switch svg { width:56px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; }
 @media screen {
-  .animation-switch .flow-preview { stroke-dasharray:10px 8px; animation:preview-flow .45s linear infinite; }
+  .animation-switch .flow-preview {
+    stroke:color-mix(in srgb, currentColor 30%, var(--control-hover)); stroke-width:1.2px;
+    stroke-dasharray:6px 6px; animation:preview-flow .45s linear infinite;
+  }
+  [data-diagram-color="black"] .animation-switch svg { stroke:#eee; }
+  [data-diagram-color="black"][data-theme="light"] .animation-switch svg { stroke:#878787; }
+  [data-diagram-color="black"] .animation-switch .flow-preview { stroke:black; }
 }
-@keyframes preview-flow { from { stroke-dashoffset:0; } to { stroke-dashoffset:-18px; } }
+@keyframes preview-flow { from { stroke-dashoffset:var(--phase); } to { stroke-dashoffset:calc(var(--phase) - 12px); } }
 .animation-switch { display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; padding:4px; }
 .animation-switch::after { content:""; width:30px; height:18px; border-radius:12px; background:radial-gradient(circle at 9px 9px, var(--control-fg) 6px, transparent 7px), var(--control-hover); flex-shrink:0; }
 .animation-switch[aria-checked="true"]::after { background:radial-gradient(circle at 21px 9px, var(--control-fg) 6px, transparent 7px), var(--diagram-node-border); }

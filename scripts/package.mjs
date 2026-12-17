@@ -18,10 +18,20 @@ try {
   delete manifest.devDependencies;
   delete manifest.dependencies;
   await writeFile(path.join(stage, 'package.json'), JSON.stringify(manifest, null, 2));
-  for (const file of ['README.md', 'TESTING.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.png', 'assets/icon.svg', 'assets/details/preview.gif', 'assets/details/dark.png', 'assets/details/light.png', 'assets/details/png-menu.png', 'assets/details/diagram-export.png', 'assets/details/vertical-colors.gif', 'samples/vertical.md', 'samples/details.md', 'samples/diagrams.md', 'samples/renewal.md', 'dist/extension.js', 'dist/webview.js', 'dist/webview.css', 'dist/THIRD_PARTY_NOTICES.txt']) {
+  const demos = ['follow-route', 'animated-arrows', 'fit-columns', 'sort-rows', 'compact-table', 'diagram-colors', 'switch-theme']
+    .map(name => 'assets/details/' + name + '.gif');
+  for (const file of ['README.md', 'TESTING.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.png', 'assets/icon.svg', ...demos, 'samples/preview-options.md', 'assets/details/preview.gif', 'assets/details/dark.png', 'assets/details/light.png', 'assets/details/png-menu.png', 'assets/details/diagram-export.png', 'assets/details/vertical-colors.gif', 'samples/vertical.md', 'samples/details.md', 'samples/diagrams.md', 'samples/renewal.md', 'dist/extension.js', 'dist/webview.js', 'dist/webview.css', 'dist/THIRD_PARTY_NOTICES.txt']) {
     const destination = path.join(stage, file);
     await mkdir(path.dirname(destination), { recursive: true });
-    await copyFile(path.join(root, file), destination);
+    if (file === 'README.md') {
+      // These demos postdate the pinned gallery. Resolve only the new links on main.
+      let readme = await readFile(path.join(root, file), 'utf8');
+      for (const demo of demos) {
+        readme = readme.replace('](' + demo + ')', '](https://raw.githubusercontent.com/zaqxen/Mermaid-Viewer/main/' + demo + ')');
+      }
+      await writeFile(destination, readme
+        .replace('](samples/preview-options.md)', '](https://github.com/zaqxen/Mermaid-Viewer/blob/main/samples/preview-options.md)'));
+    } else await copyFile(path.join(root, file), destination);
   }
   const output = path.join(root, `${manifest.name}-${manifest.version}.vsix`);
   await createVSIX({ cwd: stage, packagePath: output, dependencies: false, baseImagesUrl, baseContentUrl, rewriteRelativeLinks: true });

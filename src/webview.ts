@@ -1,7 +1,7 @@
 import { clearRoute, followRoute, routeStyle } from './routeTrace';
 import { installFind } from './find';
 import { arrangeGraphBranch } from './graphLayout';
-import { connectorMotion, markDirections, polishDiagram } from './diagramPresentation';
+import { connectorMotion, refreshMotion, markDirections, polishDiagram } from './diagramPresentation';
 import { ensureDiagramContrast } from './diagramContrast';
 import { presentBlockGrid, type GridBlock, type GridEdge } from './blockPresentation';
 import { presentTree, type TreeNode } from './treePresentation';
@@ -13,7 +13,7 @@ import { presentFlowchart, diagramTypography } from './flowchartPresentation';
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void; getState?(): { theme?: string; color?: string; mono?: boolean; animate?: boolean }; setState?(state: { theme: string; color: string; mono: boolean; animate: boolean }): void };
 const vscode = acquireVsCodeApi();
-const { fontSize: diagramFontSize, style: diagramStyle, scale: diagramScale, dimensions: diagramDimensions, canvasPadding } = diagramTypography(Number.parseFloat(getComputedStyle(document.body).fontSize));
+const { fontSize: diagramFontSize, style: diagramStyle, dimensions: diagramDimensions, canvasPadding } = diagramTypography(Number.parseFloat(getComputedStyle(document.body).fontSize));
 mermaid.initialize({
   startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true,
   theme: 'base', htmlLabels: false, fontFamily: 'Arial, sans-serif', layout: 'elk', look: 'classic',
@@ -120,14 +120,25 @@ const previewArrow = animationButton.querySelector('svg')!;
 previewArrow.setAttribute('viewBox', '0 0 56 20');
 const shaft = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 shaft.setAttribute('d', 'M2 10H43');
-shaft.classList.add('flow-preview');
+shaft.setAttribute('stroke-width', '3');
 previewArrow.prepend(shaft);
+for (const phase of [-1, 0, 1]) {
+  const band = shaft.cloneNode() as SVGPathElement;
+  band.classList.add('flow-preview');
+  band.setAttribute('transform', 'translate(0 ' + phase + ')');
+  band.style.setProperty('--phase', phase + 'px');
+  previewArrow.append(band);
+}
 animationButton.className = 'animation-switch';
 animationButton.removeAttribute('title');
 animationButton.setAttribute('role', 'switch');
 function updateAnimation() {
   animationButton.setAttribute('aria-checked', String(animate));
   document.documentElement.toggleAttribute('data-animate-diagrams', animate);
+  if (animate) for (const drawing of root.querySelectorAll('.drawing')) {
+    const svg = drawing.shadowRoot?.querySelector('svg');
+    if (svg) refreshMotion(svg);
+  }
 }
 const reloadButton = button('Reload', () => { vscode.postMessage({ type: 'reload' }); closePreviewOptions(true); });
 previewOptions.append(themeLabel, themeGroup, colorLabel, fontGroup, animationButton, reloadButton, defaultButton);
@@ -158,9 +169,15 @@ function applyTheme() {
   document.documentElement.dataset.diagramColor = diagramColor;
   const palette = palettes[diagramColor];
   const offset = document.documentElement.dataset.theme === 'light' ? 3 : 0;
-  document.documentElement.style.setProperty('--diagram-decision-fill', palette[offset]);
-  for (const [index, name] of ['--diagram-node-fill', '--diagram-node-border', '--diagram-text'].entries()) {
-    document.documentElement.style.setProperty(name, palette[offset + index]);
+  // Lift shape fills slightly above the original badge and table palette.
+  const base = palette[offset];
+  const shape = base.replace(/[0-9a-f]{2}/gi, pair => Math.min(255, parseInt(pair, 16) + 8).toString(16).padStart(2, '0'));
+  document.documentElement.style.setProperty('--diagram-base-fill', base);
+  document.documentElement.style.setProperty('--diagram-pill-fill', base === '#ffffff' ? '#f7f7f7' : base);
+  document.documentElement.style.setProperty('--diagram-decision-fill', shape);
+  document.documentElement.style.setProperty('--diagram-node-fill', shape);
+  for (const [index, name] of ['--diagram-node-border', '--diagram-text'].entries()) {
+    document.documentElement.style.setProperty(name, palette[offset + 1 + index]);
   }
   for (const [mode, control] of themeButtons) control.setAttribute('aria-pressed', String(mode === themeMode));
   for (const drawing of root.querySelectorAll<HTMLElement>('.drawing')) {
@@ -207,7 +224,8 @@ async function imageData(svg: SVGSVGElement, style: string): Promise<string> {
   if (!bounds.width || !bounds.height) throw new Error('Diagram has no image bounds.');
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.querySelector('.route-pulse')?.remove();
-  for (const name of ['--diagram-bg', '--diagram-node-fill', '--diagram-node-border', '--diagram-text', '--diagram-line', '--diagram-decision-fill', '--diagram-error']) {
+  clone.querySelectorAll('.flow-stripes').forEach(group => group.remove());
+  for (const name of ['--diagram-bg', '--diagram-pill-fill', '--diagram-node-fill', '--diagram-node-border', '--diagram-text', '--diagram-line', '--diagram-decision-fill', '--diagram-error']) {
     clone.style.setProperty(name, getComputedStyle(svg).getPropertyValue(name));
   }
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
@@ -430,6 +448,14 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
         FORBID_TAGS: ['a', 'image', 'foreignObject', 'script', 'iframe'],
         FORBID_ATTR: ['href', 'xlink:href', 'src', 'onload', 'onclick']
       });
+      // Mermaid can leave its internal quote token in SVG text. Repair text only.
+      if (isFlowchart && renderSource.includes('#quot;')) {
+        const walker = document.createTreeWalker(svgRoot, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const text = walker.currentNode as Text;
+          if (text.parentElement?.closest('text')) text.data = text.data.replaceAll('\ufb02\u00b0quot\u00b6\u00df', '"');
+        }
+      }
       svgRoot.querySelector('svg')?.setAttribute('data-presentation', isFlowchart ? 'flowchart' : parsed.diagramType.startsWith('state') ? 'state' : parsed.diagramType === 'block' ? 'block' : 'other');
       for (const node of svgRoot.querySelectorAll('*')) {
         for (const attr of Array.from(node.attributes)) {
@@ -440,12 +466,6 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
       svgRoot.append(style);
       bindDiagramPalette(svgRoot);
       if (isFlowchart) {
-        for (const rect of svgRoot.querySelectorAll<SVGRectElement>('.edgeLabel rect.background')) {
-          rect.setAttribute('x', String(Number(rect.getAttribute('x')) - 16 * diagramScale));
-          rect.setAttribute('y', String(Number(rect.getAttribute('y')) - 6 * diagramScale));
-          rect.setAttribute('width', String(Number(rect.getAttribute('width')) + 32 * diagramScale));
-          rect.setAttribute('height', String(Number(rect.getAttribute('height')) + 12 * diagramScale));
-        }
         for (const path of svgRoot.querySelectorAll<SVGPathElement>('marker[id*="pointEnd"] path')) {
           path.setAttribute('d', (path.getAttribute('d') ?? '').replace(/[zZ]\s*$/, ''));
         }

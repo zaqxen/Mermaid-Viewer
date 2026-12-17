@@ -60,13 +60,14 @@ export function presentFlowchart(source: string): string {
 export const referenceFlowchartStyle = `
   svg { display:block; overflow:visible; font-family:Arial,sans-serif; }
   .node, .node rect, .node path { filter:none !important; }
-  .node > rect { rx:var(--diagram-node-radius,22px); ry:var(--diagram-node-radius,22px); fill:var(--diagram-node-fill,#0e283e) !important; stroke:var(--diagram-node-border,#40515d) !important; stroke-width:1.2px !important; }
+  .node > rect { rx:var(--diagram-node-radius,22px); ry:var(--diagram-node-radius,22px); fill:var(--diagram-node-fill,#0e283e) !important; stroke:var(--diagram-node-border,#40515d) !important; stroke-width:.85px !important; }
   .node.mbpDecision > rect { fill:var(--diagram-decision-fill,#202123) !important; stroke:var(--diagram-text,#80c7ff) !important; stroke-dasharray:2 3 !important; }
   .node .label rect { fill:transparent !important; stroke:none !important; }
   .node .label, .node text, .node tspan, .edgeLabel text, .edgeLabel tspan {
-    fill:var(--diagram-text,#80c7ff) !important; color:var(--diagram-text,#80c7ff) !important; font-family:Arial,sans-serif !important; font-weight:600 !important;
+    fill:var(--diagram-text,#80c7ff) !important; color:var(--diagram-text,#80c7ff) !important; font-family:Arial,sans-serif !important; font-weight:400 !important;
   }
-  .flowchart-link, .transition { stroke:var(--diagram-line,#9b9b9b) !important; stroke-width:1.5px !important; }
+  .flowchart-link.edge-thickness-normal, .transition { stroke-width:1.5px !important; }
+  .flowchart-link.edge-thickness-thick { stroke-width:4px !important; }
   marker[data-standard-arrow] path { fill:none !important; stroke:var(--diagram-line,#9b9b9b) !important; stroke-width:1.5px !important; }
   .edgeLabel .labelBkg, .edgeLabel .label-container, .edgeLabel rect.background { fill:transparent !important; stroke:none !important; }
   svg[data-presentation="state"] .edgeLabel text { transform:translateY(-0.65em); }
@@ -87,6 +88,10 @@ export function diagramTypography(markdownSize: number) {
   return {
     fontSize, scale, canvasPadding: 24 * scale,
     dimensions: { nodeSpacing: 56 * scale, rankSpacing: 56 * scale, padding: 32 * scale, wrappingWidth: 310 * scale, minNodeWidth: 238 * scale },
-    style: `${referenceFlowchartStyle}\nsvg { --diagram-node-radius:${22 * scale}px; --diagram-pill-radius:${20 * scale}px; }\nsvg text, svg tspan { font-size:${fontSize}px !important; fill:var(--diagram-text,#80c7ff) !important; }`
+    style: `${referenceFlowchartStyle}\nsvg { --diagram-node-radius:${22 * scale}px; --diagram-pill-radius:${20 * scale}px; }\nsvg text, svg tspan { font-size:${fontSize}px !important; fill:var(--diagram-text,#80c7ff) !important; }
+      svg :is(.edgeLabel text, text.connector-label, text.relationshipLabel, text.messageText),
+      svg :is(.edgeLabel text, text.connector-label, text.relationshipLabel, text.messageText) tspan {
+        font-size:${fontSize * .9}px !important; font-weight:400 !important;
+      }`
   };
 }

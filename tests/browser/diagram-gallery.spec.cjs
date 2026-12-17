@@ -65,13 +65,16 @@ for (const file of fs.readdirSync(directory).filter(file => file.endsWith('.md')
           const texts = Array.from(node.querySelectorAll('text')).filter(t => t.textContent.trim());
           return [{ id: node.id, fill, stroke, canvas, text: Math.min(...texts.map(text => ratio(getComputedStyle(text).fill, fill))), border: ratio(stroke, canvas) }];
         });
-        const edgeBackgrounds = Array.from(svg.querySelectorAll('.edgeLabel rect')).map(rect => getComputedStyle(rect).fill);
+        const edgeBackgrounds = Array.from(svg.querySelectorAll('rect.connector-pill')).map(rect => {
+          const text = rect.nextElementSibling;
+          return { radius:rect.rx.baseVal.value, contrast:ratio(getComputedStyle(text).fill, getComputedStyle(rect).fill) };
+        });
         const arrowShapes = Array.from(svg.querySelectorAll('marker[data-standard-arrow] path')).map(path => path.getAttribute('d'));
         const pastelContrast = Array.from(svg.querySelectorAll('text.cynefinItemText')).map(text => ratio(getComputedStyle(text).fill, getComputedStyle(text.parentElement.querySelector('rect')).fill));
         return { c4, edgeBackgrounds, arrowShapes, pastelContrast };
       });
       for (const node of checks.c4) { expect(node.text, JSON.stringify({ theme, ...node })).toBeGreaterThanOrEqual(4.49); expect(node.border, JSON.stringify({ theme, ...node })).toBeGreaterThanOrEqual(2.99); }
-      for (const fill of checks.edgeBackgrounds) expect(['none', 'transparent', 'rgba(0, 0, 0, 0)']).toContain(fill);
+      for (const pill of checks.edgeBackgrounds) { expect(pill.radius).toBeGreaterThan(0); expect(pill.contrast).toBeGreaterThanOrEqual(4.49); }
       for (const shape of checks.arrowShapes) expect(['M1,1 L9,5 L1,9', 'M9,1 L1,5 L9,9']).toContain(shape);
       for (const ratio of checks.pastelContrast) expect(ratio).toBeGreaterThanOrEqual(4.49);
       await page.screenshot({ path: `artifacts/diagram-gallery/${file.replace('.md', '-' + theme.toLowerCase() + '.png')}`, fullPage: true });

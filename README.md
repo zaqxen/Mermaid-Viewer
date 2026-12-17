@@ -4,22 +4,58 @@ Turn your Markdown and Mermaid files into easy-to-read previews with interactive
 
 ## See it in action
 
-Preview diagrams alongside your notes and tables, switch themes, and save diagrams as images.
+### Animate arrows · 0.1.35
 
-![Markdown and Mermaid preview in dark and light mode, with diagram actions](assets/details/preview.gif)
+Open **⋯** and click the striped arrow switch. Watch the bands travel from **Review** to **Publish**. Click again to stop them. You can still trace a route with animation off.
 
-## Vertical diagrams and colors
+![The switch turns moving black stripes on and off along the Ready arrow from Review to Publish](assets/details/animated-arrows.gif)
 
-Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, decisions, and custom Mermaid **classDef** styles. Open **⋯ → Diagram color** in the preview toolbar to click a colour swatch for **Black**, **Gray**, **White**, **Blue**, **Green**, **Orange**, **Red**, or **Purple**. Your diagram color and Auto/Dark/Light selection are remembered after closing previews or restarting VS Code. Your chosen colors also appear in exported PNGs and striped tables. Custom classDef colors remain intact.
+Normal and thick arrows keep distinct widths. Dotted lines stay dotted, and Mermaid’s own animation takes priority on edges that define one.
 
-![Vertical Mermaid diagram changing from gray to blue to green](assets/details/vertical-colors.gif)
+### Follow a route · 0.1.32
+
+Click a shape to trace one arrow. At a fork, choose a highlighted destination. Here, **Review** leads to **Approve**. Click empty space or press **Escape** to clear the glow.
+
+![Review highlights two choices, then a glowing dot follows Yes to Approve](assets/details/follow-route.gif)
+
+### Resize and fit columns · 0.1.30
+
+Drag a header divider to adjust the width. Double-click the divider to fit the column to its contents.
+
+![The Task column narrows, widens, then snaps to fit its longest word](assets/details/fit-columns.gif)
+
+### Sort rows · 0.1.27
+
+Click a header to sort in ascending order. Click it again to reverse the order.
+
+![Priority changes from 1, 3, 10 to 10, 3, 1 as the header arrow flips](assets/details/sort-rows.gif)
+
+### Switch to compact tables · 0.1.27
+
+Click **↕** at the table’s upper right to reduce padding and font size. Click again to restore the original spacing.
+
+![The same three rows switch between regular and compact spacing](assets/details/compact-table.gif)
+
+### Change diagram colours · 0.1.11
+
+Open **⋯ → Diagram color** and select a swatch. The diagram keeps its layout and zoom.
+
+![A workflow changes from blue to green, orange, purple and back to blue](assets/details/diagram-colors.gif)
+
+### Switch between light and dark · 0.1.8
+
+Open **⋯** and choose the sun for **Light**, the moon for **Dark**, or the monitor for **Auto** to follow VS Code.
+
+![The sun and moon controls switch the same diagram between light and dark themes](assets/details/switch-theme.gif)
+
+[Full preview](assets/details/preview.gif) · [Vertical diagram colours](assets/details/vertical-colors.gif) · [Preview controls diagram](samples/preview-options.md)
 
 ## Features at a glance
 
 | Feature | What you can do |
 | --- | --- |
 | Markdown and Mermaid | Read text, tables, and interactive diagrams together. Open raw `.mmd` and `.mermaid` files without Markdown fences; diagram support depends on the bundled Mermaid renderer. |
-| Flowchart labels | Read labels inline on their arrows, including return paths and loops. Long labels wrap on vertical arrows. |
+| Flowchart labels | Smaller rounded labels sit on their arrows. Slightly lighter shapes help distinguish steps from labels. Long labels wrap on vertical arrows. |
 | Appearance | Choose Auto, Dark, or Light in the compact **⋯** menu. |
 | Diagram and table colours | Click Black, Gray, White, Blue, Green, Orange, Red, or Purple swatches in two rows of four for immediate changes. Colours also apply to PNG exports; custom classDef styles remain intact. |
 | Task checkboxes | Read checked and unchecked task markers in lists or standalone lines. Checkboxes are read-only; edit the source to change them. |
@@ -32,7 +68,7 @@ Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, de
 | Download as image | Hover over a diagram and choose **⋯ → Download as image** for a transparent PNG. TreeView exports its currently visible branches. |
 | Copy as Code | Copy original Mermaid code without the Markdown fences. |
 | Follow a route | Click a shape to follow one arrow. At a fork, click a highlighted destination. Click another shape to start over, or click blank space or press Escape to clear. Works independently of continuous animation. |
-| Animate diagrams | Use the dashed arrow switch in Preview options to animate connectors toward their arrowheads. Two-headed connections alternate direction. PNG exports stay static. |
+| Animate diagrams | Use the striped arrow switch in Preview options to animate connectors toward their arrowheads. Two-headed connections alternate direction. PNG exports stay static. |
 | Default / Mono pill | Choose between the default font and monospace text and tables using SF Mono, Menlo, Monaco, Consolas, Liberation Mono, Courier New, or the available monospace fallback. |
 | Automatic and manual refresh | Refresh automatically when the file changes, including updates saved by another app. Choose **Reload** in Appearance to refresh manually; unsaved editor changes take precedence. |
 | Find in preview | Press **Ctrl+F** (**Cmd+F** on macOS) to highlight matching text, including diagram labels. Toggle **Aa** for case-sensitive search, use Enter / Shift+Enter or the arrows to move between matches, and press Escape or close to dismiss. |
@@ -41,26 +77,6 @@ Read top-to-bottom flows as well as horizontal diagrams, with multiple paths, de
 | Images | Load relative images and GIFs automatically; load external images individually on request. |
 | Links | Open relative file links in VS Code and full HTTP/HTTPS links in your external browser. Escaped link syntax is also supported. |
 | Local rendering | Preview locally without an account or online service. |
-
-```mermaid
-flowchart TD
-    Preview[Markdown preview] --> Edit[Edit: pencil icon]
-    Edit --> Source[Open Markdown source]
-    Source --> Live[Preview updates as you type]
-    Preview --> Menu[Appearance: ellipsis menu]
-    Menu --> Theme[Auto / Dark / Light]
-    Menu --> Colour[Eight colour swatches: four per row]
-    Colour --> Update[Diagrams and tables update immediately]
-    Preview --> Changed[File updated on disk]
-    Changed --> Refresh[Preview refreshes automatically]
-    Menu --> Reload[Reload preview manually]
-    Reload --> Refresh
-    Menu --> Font[Default / Mono font switch]
-    Font --> Text[Text and tables change font]
-    Menu --> Default[Set as Default Markdown Viewer]
-    Default --> Set[Save Merkdown Preview as default]
-    Set --> Confirm[Show confirmation even if already set]
-```
 
 ## Get started
 

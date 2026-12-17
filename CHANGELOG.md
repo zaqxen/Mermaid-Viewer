@@ -1,5 +1,14 @@
 # Change Log
 
+## 0.1.35
+
+- Added moving diagonal stripes to solid arrows and the preview options switch. Normal arrows animate at 2px and thick arrows at 4px. The black palette uses black stripes on a contrasting base.
+- Kept dotted connectors dotted and preserved Mermaid’s own edge animations. Animation stays out of PNG exports.
+- Restored rounded connector labels at 90% of the diagram font size. Shapes and labels use regular text and thin borders. Default shapes are slightly lighter than the badges.
+- Kept Yes and No branches distinct in both themes and fixed XY chart lines changing colour with the bars.
+- Fixed quotation marks rendered as stray characters in flowchart labels.
+- Updated the README with compact previews of arrow animation, route tracing, table controls, diagram colours and themes.
+
 ## 0.1.34
 
 - Wrapped long vertical flowchart labels at word boundaries to keep them clear of nearby shapes. The original Mermaid source stays unchanged.

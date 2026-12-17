@@ -1,3 +1,4 @@
+import { refreshMotion } from './diagramPresentation';
 type RGB = [number, number, number];
 const originals = new WeakMap<SVGElement, Map<string, [string, string]>>();
 const rgb = (value: string): RGB | undefined => {
@@ -37,14 +38,21 @@ export function ensureDiagramContrast(svg: SVGSVGElement) {
   const canvasProbe = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   canvasProbe.style.fill = 'var(--diagram-bg)'; svg.append(canvasProbe);
   const canvas = rgb(getComputedStyle(canvasProbe).fill) ?? [32, 33, 35]; canvasProbe.remove();
+  const light = luminance(canvas) > .5;
+  const palette = document.documentElement.dataset.diagramColor;
+  canvasProbe.style.fill = palette === 'white' || palette === 'gray' ? 'var(--diagram-node-border)' : 'var(--diagram-text)';
+  svg.append(canvasProbe);
+  const accent = rgb(getComputedStyle(canvasProbe).fill) ?? canvas;
+  canvasProbe.remove();
+  svg.style.setProperty('--stripe-highlight', light && palette === 'white' ? 'black' : 'white');
   const candidates: RGB[] = [[17, 24, 39], [249, 250, 251], [0, 0, 0], [255, 255, 255]];
   const choose = (backgrounds: RGB[]) => candidates.reduce((best, colour) => Math.min(...backgrounds.map(bg => contrastRatio(colour, bg))) > Math.min(...backgrounds.map(bg => contrastRatio(best, bg))) ? colour : best);
-  // Connector labels remain text, never pills or backing boxes.
-  for (const node of svg.querySelectorAll<SVGElement>('.edgeLabel rect, .edgeLabel .labelBkg, .relationshipLabelBox')) {
+  // Suppress Mermaid's original square backgrounds behind our measured pills.
+  for (const node of svg.querySelectorAll<SVGElement>('.edgeLabel rect:not(.connector-pill), .edgeLabel .labelBkg, .relationshipLabelBox')) {
     set(node, 'fill', 'transparent'); set(node, 'stroke', 'none');
   }
   const shapes = Array.from(svg.querySelectorAll<SVGGraphicsElement>('rect, circle, ellipse, polygon, path'))
-    .filter(node => !node.closest('defs, marker, .edgeLabel') && visible(node))
+    .filter(node => !node.closest('defs, marker') && (!node.closest('.edgeLabel') || node.matches('.connector-pill')) && visible(node))
     .map(node => {
       const style = getComputedStyle(node);
       return { node, bounds: node.getBoundingClientRect(), fill: rgb(style.fill), alpha: Number(style.fillOpacity) * alpha(style.fill) };
@@ -70,14 +78,39 @@ export function ensureDiagramContrast(svg: SVGSVGElement) {
     }
   }
   for (const node of svg.querySelectorAll<SVGGraphicsElement>('path, line, polyline, polygon, rect, circle, ellipse')) {
-    if (!visible(node) || node.closest('.edgeLabel') || node.matches('.relationshipLabelBox')) continue;
-    const style = getComputedStyle(node), stroke = rgb(style.stroke);
+    if (node.closest('.flow-stripes')) continue;
+    if (!visible(node) || (node.closest('.edgeLabel') && !node.matches('.connector-pill')) || node.matches('.relationshipLabelBox')) continue;
+    const style = getComputedStyle(node);
+    const connector = node.matches('[data-flow-direction], .flowchart-link, .transition');
+    if (connector && !node.style.stroke && !node.hasAttribute('stroke')) {
+      const colour = node.dataset.answer === 'yes' ? (light ? '#137341' : '#6ee7a0')
+        : node.dataset.answer === 'no' ? (light ? '#b42335' : '#ff858c') : palette === 'black' ? (light ? '#878787' : '#eee') : paint(accent);
+      set(node, 'stroke', colour);
+    }
+    const stroke = rgb(style.stroke);
     if (!stroke || Number(style.strokeOpacity) === 0) continue;
     const fill = rgb(style.fill);
-    const outer = node.closest('marker, defs') ? canvas : surface(backgrounds(node.getBoundingClientRect(), node));
+    if (node.matches('.node :is(rect, polygon, ellipse, circle, path):not(.label *), .actor, .note, .labelBox, .connector-pill')) {
+      set(node, 'stroke-width', '.85px');
+      set(node, 'stroke-opacity', '1');
+    }
+    // A series crosses both bars and open canvas. Its midpoint may land on
+    // any bar, so use a theme-neutral stroke with a contrasting outline.
+    if (node.matches('[class*="line-plot-"] path')) {
+      set(node, 'stroke', paint(choose([canvas])));
+      set(node, 'filter', 'drop-shadow(0 0 1px ' + paint(canvas) + ')');
+      continue;
+    }
+    const outer = connector ? canvas : node.closest('marker, defs') ? canvas : surface(backgrounds(node.getBoundingClientRect(), node));
     const against = fill ? [blend(fill, Number(style.fillOpacity) * alpha(style.fill), outer), outer] : [outer];
     if (Math.min(...against.map(bg => contrastRatio(stroke, bg))) < 3) {
-      const balanced = choose(against);
+      // Preserve a branch's hue instead of collapsing different colours to black or white.
+      const target = choose(against);
+      let balanced = target;
+      for (let step = 1; step <= 20; step++) {
+        const tint = blend(target, step / 20, stroke).map(Math.round) as RGB;
+        if (against.every(bg => contrastRatio(tint, bg) >= 3)) { balanced = tint; break; }
+      }
       // Some fills and canvases cannot both achieve 3:1 with one stroke.
       // Prioritize the exterior, where the border must separate the shape.
       set(node, 'stroke', paint(contrastRatio(balanced, outer) >= 3 ? balanced : choose([outer])));
@@ -88,4 +121,5 @@ export function ensureDiagramContrast(svg: SVGSVGElement) {
       if (contrastRatio(fill, canvas) < 3) set(node, 'fill', paint(choose([canvas])));
     }
   }
+  refreshMotion(svg);
 }

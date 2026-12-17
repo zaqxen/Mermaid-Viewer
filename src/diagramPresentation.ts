@@ -46,6 +46,32 @@ function wrapVerticalLabel(svg: SVGSVGElement, path: SVGPathElement, text: SVGTe
   text.setAttribute('transform', `translate(0,${shift / matrix.d})`);
 }
 
+// Measure the final text (including line wraps and CSS translations) in its
+// parent's coordinates so the pill follows the label through zoom and export.
+function addLabelPill(text: SVGTextElement) {
+  if (!text.textContent?.trim() || !(text.parentNode instanceof SVGGraphicsElement)) return;
+  const box = text.getBBox();
+  const parent = text.parentNode.getCTM(), matrix = text.getCTM();
+  if (!parent || !matrix || !box.width || !box.height) return;
+  const em = parseFloat(getComputedStyle(text).fontSize);
+  const pill = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  pill.classList.add('connector-pill');
+  pill.setAttribute('aria-hidden', 'true');
+  pill.setAttribute('pointer-events', 'none');
+  pill.setAttribute('x', String(box.x - em * .55));
+  pill.setAttribute('y', String(box.y - em * .16));
+  pill.setAttribute('width', String(box.width + em * 1.1));
+  pill.setAttribute('height', String(box.height + em * .32));
+  pill.setAttribute('rx', String(box.height / 2 + em * .16));
+  pill.transform.baseVal.initialize(text.ownerSVGElement!.createSVGTransformFromMatrix(parent.inverse().multiply(matrix)));
+  pill.style.setProperty('opacity', '1', 'important');
+  pill.style.setProperty('fill-opacity', '1', 'important');
+  pill.style.setProperty('fill', 'var(--diagram-pill-fill)', 'important');
+  pill.style.setProperty('stroke', 'var(--diagram-node-border)', 'important');
+  pill.style.setProperty('stroke-width', '.85px', 'important');
+  text.before(pill);
+}
+
 /** Shared SVG finishing. Preserve semantic markers (diamonds, circles, etc.)
  * and only straighten routes that are already collinear in Mermaid's layout.
  */
@@ -85,6 +111,7 @@ export function polishDiagram(svg: SVGSVGElement) {
       if (lines.length !== texts.length || group.closest('defs, marker')) continue;
       for (const [index, line] of lines.entries()) {
         const text = texts[index];
+        text.classList.add('connector-label');
         if (line instanceof SVGPathElement) {
           const midpoint = line.getPointAtLength(line.getTotalLength() / 2);
           text.setAttribute('x', String(midpoint.x)); text.setAttribute('y', String(midpoint.y - 12));
@@ -105,6 +132,8 @@ export function polishDiagram(svg: SVGSVGElement) {
     const path = byId.get(id) ?? paths.find(edge => edge.dataset.id?.endsWith(id));
     const text = label.querySelector<SVGTextElement>('text');
     if (!path || !text || !text.textContent?.trim()) continue;
+    const answer = text.textContent.trim().toLowerCase();
+    if (answer === 'yes' || answer === 'no') path.dataset.answer = answer;
     if (svg.dataset.presentation === 'flowchart') wrapVerticalLabel(svg, path, text);
     const bounds = text.getBoundingClientRect(), matrix = path.getScreenCTM();
     if (!matrix) continue;
@@ -163,6 +192,9 @@ export function polishDiagram(svg: SVGSVGElement) {
       break;
     }
   }
+  for (const text of svg.querySelectorAll<SVGTextElement>('.edgeLabel text, text.connector-label, text.relationshipLabel, text.messageText')) {
+    addLabelPill(text);
+  }
 }
 
 /** Read the final marker positions, including markers defined by Mermaid CSS.
@@ -177,28 +209,85 @@ export function markDirections(svg: SVGSVGElement) {
   }
 }
 
-// Only the live shadow root receives this stylesheet. PNGs clone the SVG alone.
+// Stagger narrow parallel strokes across a solid core. Their phase follows
+// distance along the path, so the diagonal bands turn with the connector.
+function stripeTracks(edge: SVGGeometryElement) {
+  const length = edge.getTotalLength();
+  if (!length || !Number.isFinite(length)) return;
+  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  group.classList.add('flow-stripes');
+  group.setAttribute('aria-hidden', 'true');
+  for (const name of ['clip-path', 'transform']) {
+    const value = edge.getAttribute(name);
+    if (value) group.setAttribute(name, value);
+  }
+  const count = Math.min(1024, Math.ceil(length / 3));
+  const points = Array.from({length: count + 1}, (_, i) => edge.getPointAtLength(length * i / count));
+  const width = Number(edge.dataset.poleWidth);
+  for (let offset = (1 - width) / 2; offset < width / 2; offset++) {
+    const band = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    band.setAttribute('points', points.map((p, i) => {
+      const a = points[i - 1] ?? p, b = points[i + 1] ?? p;
+      const scale = offset / (Math.hypot(b.x - a.x, b.y - a.y) || 1);
+      return (p.x - (b.y - a.y) * scale).toFixed(2) + ',' + (p.y + (b.x - a.x) * scale).toFixed(2);
+    }).join(' '));
+    band.setAttribute('pathLength', String(length));
+    band.style.setProperty('--phase', offset + 'px');
+    group.append(band);
+  }
+  edge.after(group);
+  return group;
+}
+
+export function refreshMotion(svg: SVGSVGElement) {
+  for (const edge of svg.querySelectorAll<SVGGeometryElement>('[data-flow-direction]')) {
+    // Mermaid owns explicitly animated edges, even when our switch is on.
+    if (edge.matches('.edge-animation-fast, .edge-animation-slow') ||
+        !edge.dataset.motion && getComputedStyle(edge).animationName !== 'none') continue;
+    if (!edge.dataset.motion) {
+      const dash = getComputedStyle(edge).strokeDasharray;
+      if (dash !== 'none') {
+        const parts = dash.split(',').map(value => parseFloat(value));
+        const period = parts.reduce((sum, value) => sum + value, 0) * (parts.length % 2 ? 2 : 1);
+        if (period) {
+          edge.style.setProperty('--period', period + 'px');
+          edge.dataset.motion = 'dots';
+          continue;
+        }
+      }
+      const width = getComputedStyle(edge).strokeWidth;
+      edge.style.setProperty('stroke-width', 'var(--pole-width, ' + width + ')', 'important');
+      edge.dataset.poleWidth = parseFloat(width) >= 3 ? '4' : '2';
+      edge.dataset.motion = 'pole';
+    }
+    if (edge.dataset.motion !== 'pole' || !document.documentElement.hasAttribute('data-animate-diagrams')) continue;
+    const group = edge.nextElementSibling?.matches('.flow-stripes') ? edge.nextElementSibling : stripeTracks(edge);
+    if (group) group.setAttribute('style', '--stripe-color:' + getComputedStyle(edge).stroke);
+  }
+}
+
+// Only the live shadow root receives this stylesheet.
 export const connectorMotion = `
+.flow-stripes { display:none; pointer-events:none; }
 @media screen {
   @keyframes merkdown-flow {
-    from { stroke-dashoffset: 0; }
-    to { stroke-dashoffset: -18px; }
+    from { stroke-dashoffset:var(--phase, 0px); }
+    to { stroke-dashoffset:calc(var(--phase, 0px) - var(--period, 12px)); }
   }
-  :host-context([data-animate-diagrams]) [data-flow-direction] {
-    stroke-dasharray: 10px 8px !important;
-    animation: merkdown-flow .45s linear infinite;
+  :host-context([data-animate-diagrams]) [data-pole-width="2"] { --pole-width:2px; }
+  :host-context([data-animate-diagrams]) [data-pole-width="4"] { --pole-width:4px; }
+  :host-context([data-animate-diagrams]) .flow-stripes { display:inline; }
+  .flow-stripes polyline {
+    fill:none !important; stroke-width:1.2px !important; stroke-dasharray:6px 6px !important;
+    stroke:color-mix(in srgb, var(--stripe-color) 40%, var(--stripe-highlight, white)) !important;
+    marker:none !important;
   }
-  :host-context([data-animate-diagrams]) [data-flow-direction="reverse"] {
-    animation-direction: reverse;
+  :host-context([data-diagram-color="black"]) .flow-stripes polyline { stroke:black !important; }
+  :host-context([data-animate-diagrams]) :is([data-motion="dots"], .flow-stripes polyline) {
+    animation:merkdown-flow .45s linear infinite;
+    animation-direction:var(--flow-direction, normal);
   }
-  :host-context([data-animate-diagrams]) [data-flow-direction="both"] {
-    animation-name: merkdown-both;
-    animation-direction: alternate;
-    animation-duration: 1.8s;
-  }
-  @keyframes merkdown-both {
-    from { stroke-dashoffset: 0; }
-    to { stroke-dashoffset: -72px; }
-  }
+  [data-flow-direction="reverse"], [data-flow-direction="reverse"] + .flow-stripes { --flow-direction:reverse; }
+  [data-flow-direction="both"], [data-flow-direction="both"] + .flow-stripes { --flow-direction:alternate; }
 }
 `;
