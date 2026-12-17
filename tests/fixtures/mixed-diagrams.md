@@ -6,9 +6,9 @@ Each diagram has its own hover menu. **Copy as Code** preserves the fence body, 
 
 ```mermaid
 flowchart LR
-    Start[Open Markdown] --> Preview[Open Diagram Preview]
-    Preview --> Switch[Switch one card]
-    Switch --> Done[Keep reading]
+    Start[Open Markdown] --> Preview[Preview diagram]
+    Preview --> Zoom[Zoom in]
+    Zoom --> Done[Keep reading]
 ```
 
 This paragraph sits between the first and second diagrams. Try dragging the first diagram, then use the second card's ellipsis menu to copy its source.

@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const vscode = require('vscode');
 
 exports.run = async function () {
-  const sample = path.resolve(__dirname, '../../samples/diagrams.md');
+  const sample = path.resolve(__dirname, '../../tests/fixtures/mixed-diagrams.md');
   const before = crypto.createHash('sha256').update(fs.readFileSync(sample)).digest('hex');
   const doc = await vscode.workspace.openTextDocument(sample);
   const editor = await vscode.window.showTextDocument(doc);

@@ -124,7 +124,7 @@ The browser tests emulate VS Code's message transport. PNG generation is tested 
 
 Manual acceptance in the installed VS Code profile:
 
-1. Install 0.1.6. In VS Code's Explorer, right-click `samples/diagrams.md` and choose **Merkdown Viewer: Open Preview**. Confirm preview-first opening and hover/focus controls. Choose Edit Markdown only when desired.
+1. Install 0.1.6. In VS Code's Explorer, right-click `samples/details.md` and choose **Merkdown Viewer: Open Preview**. Confirm preview-first opening and hover/focus controls. Choose Edit Markdown only when desired.
 2. Open each ellipsis menu. Confirm only **Download as image** and **Copy as Code** appear; one menu does not change another diagram. Paste copied code into an unsaved editor and compare whitespace and the final newline.
 3. Download a PNG using the native Save dialog, cancel another download, and open the saved file. Confirm native filesystem delivery and complete chart output.
 4. Use the fullscreen icon, then Escape or the icon to return. Confirm native VS Code behavior and restored reading position. Where the host denies native fullscreen, the chart should fill the preview pane instead.

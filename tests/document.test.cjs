@@ -58,7 +58,7 @@ test('escaped image syntax supports alt text and leaves code untouched', () => {
 });
 
 test('sample retains ordered prose and all three diagrams', () => {
-  const blocks = parseDocument(fs.readFileSync('samples/diagrams.md', 'utf8'));
+  const blocks = parseDocument(fs.readFileSync('tests/fixtures/mixed-diagrams.md', 'utf8'));
   assert.equal(blocks.filter(b => b.kind === 'diagram').length, 3);
   assert.deepEqual(blocks.map(b => b.kind), ['prose', 'diagram', 'prose', 'diagram', 'prose', 'diagram', 'prose']);
   assert.match(blocks.at(-1).html, /final paragraph/);

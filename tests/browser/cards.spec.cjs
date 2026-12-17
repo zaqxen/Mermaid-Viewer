@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { parseDocument } = require('../../dist/document.cjs');
-const samplePath = path.resolve('samples/diagrams.md');
+const samplePath = path.resolve('tests/fixtures/mixed-diagrams.md');
 const sample = fs.readFileSync(samplePath, 'utf8');
 const blocks = parseDocument(sample);
 const hash = () => createHash('sha256').update(fs.readFileSync(samplePath)).digest('hex');

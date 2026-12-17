@@ -20,7 +20,7 @@ try {
   await writeFile(path.join(stage, 'package.json'), JSON.stringify(manifest, null, 2));
   const demos = ['follow-route', 'animated-arrows', 'fit-columns', 'sort-rows', 'compact-table', 'diagram-colors', 'switch-theme']
     .map(name => 'assets/details/' + name + '.gif');
-  for (const file of ['README.md', 'TESTING.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.png', 'assets/icon.svg', ...demos, 'samples/preview-options.md', 'assets/details/preview.gif', 'assets/details/dark.png', 'assets/details/light.png', 'assets/details/png-menu.png', 'assets/details/diagram-export.png', 'assets/details/vertical-colors.gif', 'samples/vertical.md', 'samples/details.md', 'samples/diagrams.md', 'samples/renewal.md', 'dist/extension.js', 'dist/webview.js', 'dist/webview.css', 'dist/THIRD_PARTY_NOTICES.txt']) {
+  for (const file of ['README.md', 'TESTING.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.png', 'assets/icon.svg', ...demos, 'samples/preview-options.md', 'assets/details/preview.gif', 'assets/details/dark.png', 'assets/details/light.png', 'assets/details/png-menu.png', 'assets/details/diagram-export.png', 'assets/details/vertical-colors.gif', 'samples/vertical.md', 'samples/details.md', 'samples/renewal.md', 'dist/extension.js', 'dist/webview.js', 'dist/webview.css', 'dist/THIRD_PARTY_NOTICES.txt']) {
     const destination = path.join(stage, file);
     await mkdir(path.dirname(destination), { recursive: true });
     if (file === 'README.md') {
