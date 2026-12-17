@@ -1,5 +1,17 @@
 # Change Log
 
+## 0.1.32
+
+- Click a connected shape to send a glowing dot along one arrow. The destination stays highlighted until you choose the next step.
+- At a fork, choose a highlighted destination. Click an unrelated shape to start a new route, or click blank space or press Escape to clear it.
+- Follow routes with continuous animation on or off. Dragging still pans the diagram, and PNG exports omit the glow and moving dot.
+
+## 0.1.31
+
+- Choose Default or Mono from a two-part pill in Preview options.
+- Use the animated arrow switch to turn directional connector motion on or off. The setting is remembered across previews and leaves colours, arrowheads and PNG exports unchanged.
+- Fade Edit, Preview options and compact table controls until hovered or focused with the keyboard.
+
 ## 0.1.30
 
 - Improve Markdown readability in Light and Dark themes with explicit inline-code, code-block, link, quote, heading and separator colours.

@@ -1,6 +1,7 @@
+import { clearRoute, followRoute, routeStyle } from './routeTrace';
 import { installFind } from './find';
 import { arrangeGraphBranch } from './graphLayout';
-import { polishDiagram } from './diagramPresentation';
+import { connectorMotion, markDirections, polishDiagram } from './diagramPresentation';
 import { ensureDiagramContrast } from './diagramContrast';
 import { presentBlockGrid, type GridBlock, type GridEdge } from './blockPresentation';
 import { presentTree, type TreeNode } from './treePresentation';
@@ -10,7 +11,7 @@ import DOMPurify from 'dompurify';
 import type { Block } from './document';
 import { presentFlowchart, diagramTypography } from './flowchartPresentation';
 
-declare function acquireVsCodeApi(): { postMessage(message: unknown): void; getState?(): { theme?: string; color?: string; mono?: boolean }; setState?(state: { theme: string; color: string; mono: boolean }): void };
+declare function acquireVsCodeApi(): { postMessage(message: unknown): void; getState?(): { theme?: string; color?: string; mono?: boolean; animate?: boolean }; setState?(state: { theme: string; color: string; mono: boolean; animate: boolean }): void };
 const vscode = acquireVsCodeApi();
 const { fontSize: diagramFontSize, style: diagramStyle, scale: diagramScale, dimensions: diagramDimensions, canvasPadding } = diagramTypography(Number.parseFloat(getComputedStyle(document.body).fontSize));
 mermaid.initialize({
@@ -51,9 +52,10 @@ type DiagramColor = keyof typeof palettes;
 const savedColor = vscode.getState?.()?.color;
 let diagramColor: DiagramColor = savedColor && Object.hasOwn(palettes, savedColor) ? savedColor as DiagramColor : 'gray';
 let mono = vscode.getState?.()?.mono === true;
+let animate = vscode.getState?.()?.animate === true;
 const saveState = () => {
-  vscode.setState?.({ theme: themeMode, color: diagramColor, mono });
-  vscode.postMessage({ type: 'savePreferences', theme: themeMode, color: diagramColor, mono });
+  vscode.setState?.({ theme: themeMode, color: diagramColor, mono, animate });
+  vscode.postMessage({ type: 'savePreferences', theme: themeMode, color: diagramColor, mono, animate });
 };
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const themeButtons = new Map<ThemeMode, HTMLButtonElement>();
@@ -96,11 +98,39 @@ optionsButton.setAttribute('aria-controls', previewOptions.id);
 const themeLabel = document.createElement('span'); themeLabel.textContent = 'Appearance';
 const colorLabel = document.createElement('div'); colorLabel.className = 'color-options'; colorLabel.textContent = 'Diagram color';
 colorLabel.append(colorPicker);
-const monoButton = button('Default', () => { mono = !mono; saveState(); applyTheme(); });
-monoButton.className = 'font-switch'; monoButton.title = 'Toggle Default / Mono font';
-monoButton.setAttribute('role', 'switch'); monoButton.setAttribute('aria-label', 'Mono font'); monoButton.setAttribute('aria-checked', String(mono));
+const fontGroup = document.createElement('div');
+fontGroup.className = 'font-options';
+fontGroup.setAttribute('role', 'radiogroup');
+fontGroup.setAttribute('aria-label', 'Preview font');
+for (const name of ['Default', 'Mono']) {
+  const label = document.createElement('label');
+  const radio = document.createElement('input');
+  radio.type = 'radio'; radio.name = 'preview-font'; radio.value = name;
+  radio.addEventListener('change', () => {
+    mono = name === 'Mono'; saveState(); applyTheme();
+  });
+  label.append(radio, name); fontGroup.append(label);
+}
+const animationButton = iconButton('Animate diagrams', 'M43 10h10m-7-7 7 7-7 7', () => {
+  animate = !animate;
+  updateAnimation();
+  saveState();
+});
+const previewArrow = animationButton.querySelector('svg')!;
+previewArrow.setAttribute('viewBox', '0 0 56 20');
+const shaft = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+shaft.setAttribute('d', 'M2 10H43');
+shaft.classList.add('flow-preview');
+previewArrow.prepend(shaft);
+animationButton.className = 'animation-switch';
+animationButton.removeAttribute('title');
+animationButton.setAttribute('role', 'switch');
+function updateAnimation() {
+  animationButton.setAttribute('aria-checked', String(animate));
+  document.documentElement.toggleAttribute('data-animate-diagrams', animate);
+}
 const reloadButton = button('Reload', () => { vscode.postMessage({ type: 'reload' }); closePreviewOptions(true); });
-previewOptions.append(themeLabel, themeGroup, colorLabel, monoButton, reloadButton, defaultButton);
+previewOptions.append(themeLabel, themeGroup, colorLabel, fontGroup, animationButton, reloadButton, defaultButton);
 documentActions.append(optionsButton, previewOptions);
 document.addEventListener('pointerdown', event => {
   if (!documentActions.contains(event.target as Node)) closePreviewOptions();
@@ -115,9 +145,11 @@ documentActions.addEventListener('focusout', event => {
 });
 root.before(documentActions);
 function applyTheme() {
+  updateAnimation();
   document.documentElement.dataset.mono = String(mono);
-  monoButton.setAttribute('aria-checked', String(mono));
-  monoButton.textContent = mono ? 'Mono' : 'Default';
+  for (const radio of fontGroup.querySelectorAll('input')) {
+    radio.checked = radio.value === (mono ? 'Mono' : 'Default');
+  }
   for (const [color, control] of colorButtons) control.setAttribute('aria-pressed', String(color === diagramColor));
   const lightHost = document.body.classList.contains('vscode-light') || document.body.classList.contains('vscode-high-contrast-light');
   const darkHost = document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast');
@@ -152,10 +184,12 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 document.addEventListener('pointerdown', event => {
+  if (!event.composedPath().some(item => item instanceof HTMLElement && item.classList.contains('viewport'))) clearRoute();
   if (openMenu && !openMenu.container.contains(event.target as Node)) openMenu.close();
 });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
+    clearRoute();
     if (openMenu) openMenu.close();
     else fullscreen?.close();
     event.preventDefault();
@@ -172,6 +206,7 @@ async function imageData(svg: SVGSVGElement, style: string): Promise<string> {
   const bounds = svg.viewBox.baseVal;
   if (!bounds.width || !bounds.height) throw new Error('Diagram has no image bounds.');
   const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.querySelector('.route-pulse')?.remove();
   for (const name of ['--diagram-bg', '--diagram-node-fill', '--diagram-node-border', '--diagram-text', '--diagram-line', '--diagram-decision-fill', '--diagram-error']) {
     clone.style.setProperty(name, getComputedStyle(svg).getPropertyValue(name));
   }
@@ -330,19 +365,28 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
     if (!event.ctrlKey) return;
     event.preventDefault(); zoom(event.deltaY < 0 ? 1.1 : 1 / 1.1);
   }, { passive: false });
-  let drag: { id: number; x: number; y: number } | undefined;
+  let drag: { id: number; x: number; y: number; moved: boolean; node?: SVGGElement } | undefined;
   viewport.addEventListener('pointerdown', event => {
     if (event.composedPath().some(target => target instanceof Element && target.matches('.tree-toggle'))) return;
     if (event.button !== 0) return;
     event.preventDefault(); viewport.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    // Capture redirects pointerup to the viewport, so remember the original shape.
+    const node = event.composedPath().find((part): part is SVGGElement =>
+      part instanceof SVGGElement && part.classList.contains('node'));
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, node, moved:false };
   });
   viewport.addEventListener('pointermove', event => {
     if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) return;
+    drag.moved = true;
     x += event.clientX - drag.x; y += event.clientY - drag.y;
     drag.x = event.clientX; drag.y = event.clientY; transform();
   });
-  viewport.addEventListener('pointerup', () => { drag = undefined; });
+  viewport.addEventListener('pointerup', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) followRoute(drag.node);
+    drag = undefined;
+  });
   viewport.addEventListener('lostpointercapture', () => { drag = undefined; });
   svgRoot.textContent = 'Rendering diagram…';
   renderQueue = renderQueue.then(async () => {
@@ -392,7 +436,7 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
           if (/(?:https?:|file:|data:|@import|javascript:)/i.test(attr.value)) node.removeAttribute(attr.name);
         }
       }
-      const style = document.createElement('style'); style.textContent = diagramStyle;
+      const style = document.createElement('style'); style.textContent = diagramStyle + connectorMotion + routeStyle(svgRoot.querySelector('svg')?.id ?? '');
       svgRoot.append(style);
       bindDiagramPalette(svgRoot);
       if (isFlowchart) {
@@ -423,6 +467,7 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
         if (blockGrid) presentBlockGrid(svgElement, blockGrid.blocks, blockGrid.edges, blockGrid.columns, diagramFontSize);
         if ((parsed.diagramType.startsWith('state') || isFlowchart) && /^\s*(?:direction|flowchart|graph)\s+LR\s*;?\s*$/m.test(renderSource)) arrangeGraphBranch(svgElement);
         polishDiagram(svgElement);
+        markDirections(svgElement);
         const fit = () => {
           const bounds = svgElement.viewBox.baseVal;
           if (!bounds.width || !bounds.height) return;
@@ -457,6 +502,7 @@ function card(block: Extract<Block, { kind: 'diagram' }>): HTMLElement {
 }
 
 function update(blocks: Block[]) {
+  clearRoute();
   const active = document.activeElement as HTMLElement | null;
   const anchors = Array.from(root.querySelectorAll<HTMLElement>('[data-id]'))
     .filter(el => el.getBoundingClientRect().bottom > 0)
@@ -517,8 +563,9 @@ window.addEventListener('message', event => {
   const message = event.data;
   if (message?.type === 'preferences' && ['auto', 'dark', 'light'].includes(message.theme) && Object.hasOwn(palettes, message.color)) {
     themeMode = message.theme; diagramColor = message.color; mono = message.mono === true;
+    if (typeof message.animate === 'boolean') animate = message.animate;
 
-    vscode.setState?.({ theme: themeMode, color: diagramColor, mono });
+    vscode.setState?.({ theme: themeMode, color: diagramColor, mono, animate });
     applyTheme();
   }
   if (message?.type === 'document' && Array.isArray(message.blocks)) update(message.blocks);

@@ -68,3 +68,41 @@ export function polishDiagram(svg: SVGSVGElement) {
     }
   }
 }
+
+/** Read the final marker positions, including markers defined by Mermaid CSS.
+ * Leave unmarked edges, axes, symbols and node outlines untouched. */
+export function markDirections(svg: SVGSVGElement) {
+  for (const edge of svg.querySelectorAll<SVGGeometryElement>('path, line, polyline')) {
+    if (edge.closest('defs, marker, clipPath, mask, .axis, .node')) continue;
+    const { markerStart, markerEnd } = getComputedStyle(edge);
+    const start = markerStart.startsWith('url(');
+    const end = markerEnd.startsWith('url(');
+    if (start || end) edge.dataset.flowDirection = start ? (end ? 'both' : 'reverse') : 'forward';
+  }
+}
+
+// Only the live shadow root receives this stylesheet. PNGs clone the SVG alone.
+export const connectorMotion = `
+@media screen {
+  @keyframes merkdown-flow {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -18px; }
+  }
+  :host-context([data-animate-diagrams]) [data-flow-direction] {
+    stroke-dasharray: 10px 8px !important;
+    animation: merkdown-flow .45s linear infinite;
+  }
+  :host-context([data-animate-diagrams]) [data-flow-direction="reverse"] {
+    animation-direction: reverse;
+  }
+  :host-context([data-animate-diagrams]) [data-flow-direction="both"] {
+    animation-name: merkdown-both;
+    animation-direction: alternate;
+    animation-duration: 1.8s;
+  }
+  @keyframes merkdown-both {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -72px; }
+  }
+}
+`;

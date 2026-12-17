@@ -110,7 +110,7 @@ export function activate(context: vscode.ExtensionContext) {
       if (message?.type === 'reload') { clearTimeout(timer); await refresh(); }
       if (message?.type === 'ready') { ready = true; sendPreferences(panel); update(); }
       if (message?.type === 'savePreferences' && ['auto', 'dark', 'light'].includes(message.theme) && ['gray', 'blue', 'black', 'green', 'red', 'orange', 'white', 'purple'].includes(message.color)) {
-        const preferences = { theme: message.theme, color: message.color, mono: message.mono === true };
+        const preferences = { theme: message.theme, color: message.color, mono: message.mono === true, animate: message.animate === true };
         preferenceWrites = preferenceWrites.then(async () => {
           await context.globalState.update(preferenceKey, preferences);
           for (const preview of panels.values()) sendPreferences(preview);
