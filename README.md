@@ -1,6 +1,12 @@
 # zaqxen Merkdown — Markdown & Mermaid Preview
 
-Turn your Markdown and Mermaid files into easy-to-read previews with interactive Mermaid diagrams, clear tables, and dark or light themes. Everything renders locally—no account or online service needed.
+Preview Markdown and Mermaid side by side with your source in VS Code. Search across text and diagram labels, trace a route through a flowchart, or export the whole diagram as a PNG. Merkdown renders diagrams locally.
+
+## From draft to publication
+
+![Complete flowchart showing a draft returning for changes or moving to publication on the website, in a newsletter and on social media](assets/details/publishing.png)
+
+[Open the Mermaid source](samples/publishing.md) and try it in Merkdown. Click **Ready to publish?** and choose **Request changes** to follow the revision loop, or **Publish article** to explore the three channels.
 
 ## See it in action
 
@@ -35,6 +41,12 @@ Click a header to sort in ascending order. Click it again to reverse the order.
 Click **↕** at the table’s upper right to reduce padding and font size. Click again to restore the original spacing.
 
 ![The same three rows switch between regular and compact spacing](assets/details/compact-table.gif)
+
+### Find and highlight matches · 0.1.24
+
+Press **Ctrl+F** (**Cmd+F** on macOS) and type a word to highlight it in both Markdown text and Mermaid labels. Press **Enter** for the next match or **Shift+Enter** for the previous one. **Escape** clears the highlights.
+
+![Searching for review highlights the word in a paragraph and a flowchart node. The active match moves between them.](assets/details/find-preview.gif)
 
 ### Change diagram colours · 0.1.11
 

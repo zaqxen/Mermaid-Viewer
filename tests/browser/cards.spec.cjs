@@ -615,10 +615,10 @@ test('README links compact motion demos and a working preview controls sample', 
   const changelog = fs.readFileSync('CHANGELOG.md', 'utf8');
   const positions = versions.map(v => changelog.indexOf('## ' + v + '\r\n') >= 0
     ? changelog.indexOf('## ' + v + '\r\n') : changelog.indexOf('## ' + v + '\n'));
-  expect(positions).toHaveLength(7);
+  expect(positions).toHaveLength(8);
   expect(positions[0]).toBeGreaterThan(0);
   expect(positions).toEqual([...positions].sort((a, b) => a - b));
-  for (const file of ['follow-route', 'animated-arrows', 'fit-columns', 'sort-rows', 'compact-table', 'diagram-colors', 'switch-theme']) {
+  for (const file of ['follow-route', 'animated-arrows', 'fit-columns', 'sort-rows', 'compact-table', 'find-preview', 'diagram-colors', 'switch-theme']) {
     const path = 'assets/details/' + file + '.gif';
     expect(readme).toContain('](' + path + ')');
     const gif = fs.readFileSync(path);
