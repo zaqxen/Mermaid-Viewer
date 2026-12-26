@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.1.37
+
+- Fixed a table rendering issue where blank lines between `<br>`, `<br/>` or `<br />` tags split a cell and pushed the remaining rows into plain text.
+- Restored empty final cells when the closing pipe appears on a separate line.
+- These repairs apply only to the preview. The Markdown file stays unchanged, and other HTML remains plain text.
+
 ## 0.1.36
 
 - Added a complete publishing flowchart and its editable Mermaid source to the README and extension Details page.

@@ -19,6 +19,29 @@ test('repairs blank table gaps for LF, CRLF and whitespace without editing sourc
   }
 });
 
+test('joins break-separated cells and a detached final pipe only inside tables', () => {
+  for (const eol of ['\n', '\r\n', '\r']) {
+    const source = ['| Time | Event | Owner |', '| --- | --- | --- |',
+      '| 1 | **Games**<br>', '  ', '<BR/>Round one<br />', '\t', '<br>Round two | Team |',
+      '| 2 | Closing | ', '', ' |', '', 'Outside<br>'].join(eol);
+    const html = parseDocument(source)[0].html;
+    assert.equal((html.match(/<tr>/g) || []).length, 3);
+    assert.match(html, /<td><strong>Games<\/strong><br>\s*<br>\s*Round one<br>\s*<br>\s*Round two<\/td>\s*<td>Team<\/td>/);
+    assert.match(html, /<td>Closing<\/td>\s*<td><\/td>/);
+    assert.match(html, /<p>Outside&lt;br&gt;<\/p>/);
+    assert.doesNotMatch(html, /<p>\|/);
+  }
+});
+
+test('table breaks preserve literal examples and never enable arbitrary HTML', () => {
+  const html = parseDocument('| A | B |\n|---|---|\n| `<br>` | \\<br> |\n| x<br/>y | <br onclick="bad()"> |')[0].html;
+  assert.match(html, /<code>&lt;br&gt;<\/code>/);
+  assert.match(html, /<td>&lt;br&gt;<\/td>/);
+  assert.match(html, /x<br>\s*y/);
+  assert.match(html, /&lt;br onclick=/);
+  assert.doesNotMatch(html, /<br onclick/);
+});
+
 test('table repair preserves code, Mermaid bytes, prose boundaries and separate tables', () => {
   const table = '| A | B |\n| --- | --- |\n\n| one | two |';
   const html = parseDocument('```text\n' + table + '\n```\n\n    | A | B |\n    | --- | --- |\n\n    | one | two |')[0].html;

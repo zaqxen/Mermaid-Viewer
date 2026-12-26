@@ -5,6 +5,26 @@ export type Diagram = { id: string; kind: 'diagram'; source: string; renderSourc
 export type Block = { id: string; kind: 'prose'; html: string; diagrams?: Diagram[]; links?: string[]; externalLinks?: string[] } | Diagram;
 const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
 const standardImages = new MarkdownIt({ html: false });
+// Interpret only bare breaks in table text. Escapes and code spans still
+// have their own tokens here, before Markdown-it joins escaped text.
+md.core.ruler.before('text_join', 'table_breaks', state => {
+  let inTable = false;
+  for (const token of state.tokens) {
+    if (token.type === 'table_open') inTable = true;
+    if (token.type === 'table_close') inTable = false;
+    if (!inTable || token.type !== 'inline' || !token.children || !/<br\s*\/?>/i.test(token.content)) continue;
+    token.children = token.children.flatMap(child => {
+      if (child.type !== 'text') return [child];
+      const parts = child.content.split(/<br\s*\/?>/i);
+      if (parts.length === 1) return [child];
+      return parts.flatMap((part, index) => {
+        const text = new state.Token('text', '', 0);
+        text.content = part;
+        return index ? [new state.Token('hardbreak', 'br', 0), text] : [text];
+      });
+    });
+  }
+});
 md.core.ruler.after('inline', 'task_markers', state => {
   for (const token of state.tokens) {
     if (token.type !== 'inline' || !token.children?.length) continue;
@@ -99,6 +119,38 @@ function repairTableGaps(text: string): string {
     const parts = cells(i);
     return parts.length === width && parts.every(cell => /^\s*:?-+:?\s*$/.test(cell));
   };
+  // Join only a confirmed table row with explicit break continuations.
+  // Wait for the full column count before consuming any following lines.
+  const repairRow = (row: number, width: number) => {
+    const count = cells(row).length;
+    if (!count || count > width || !lines[row].trimStart().startsWith('|')) return;
+    let last = row;
+    const fragments = [lines[row].trimEnd()];
+    for (;;) {
+      const after = next(last + 1);
+      if (after >= lines.length || protectedLines.has(after)) break;
+      const part = lines[after].trim();
+      const previous = fragments[fragments.length - 1];
+      if (part === '|' && previous.endsWith('|') && !previous.endsWith('\\|')) {
+        fragments.push('|');
+        last = after;
+        break;
+      }
+      if (part.startsWith('|') || previous.endsWith('|')) break;
+      const endsBreak = /<br\s*\/?>$/i.test(previous);
+      const startsBreak = /^<br\s*\/?>/i.test(part);
+      if (!endsBreak && (!startsBreak || count === width)) break;
+      if (!startsBreak && after !== last + 1) break;
+      fragments.push(part);
+      last = after;
+      if (!/<br\s*\/?>$/i.test(part)) break;
+    }
+    if (last === row) return;
+    const original = lines[row];
+    lines[row] = fragments.join('') + (lines[last].match(/[\r\n]+$/)?.[0] ?? '');
+    if (cells(row).length !== width) { lines[row] = original; return; }
+    for (let j = row + 1; j <= last; j++) lines[j] = '';
+  };
   const removed = new Set<number>();
   for (let i = 0; i < lines.length; i++) {
     const width = cells(i).length;
@@ -110,6 +162,7 @@ function repairTableGaps(text: string): string {
     let end = divider;
     for (;;) {
       const row = next(end + 1);
+      repairRow(row, width);
       if (cells(row).length !== width || separator(row, width) || separator(next(row + 1), width)) break;
       for (let gap = end + 1; gap < row; gap++) removed.add(gap);
       end = row;
