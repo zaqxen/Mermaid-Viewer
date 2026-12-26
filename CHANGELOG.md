@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.1.36
+
+- Added a complete publishing flowchart and its editable Mermaid source to the README and extension Details page.
+- Added an animated example showing how Find highlights matches in Markdown text and diagram labels.
+- Refreshed the diagram gallery links and included a [flowchart showcase](https://github.com/zaqxen/Mermaid-Viewer/blob/main/samples/mermaid_flowchart_showcase_2.md) covering shapes, connector styles, subgraphs and animations.
+
 ## 0.1.35
 
 - Added moving diagonal stripes to solid arrows and the preview options switch. Normal arrows animate at 2px and thick arrows at 4px. The black palette uses black stripes on a contrasting base.
